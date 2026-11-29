@@ -1,7 +1,15 @@
 import { ref } from 'vue'
-import { Map as MapLibreMap, ScaleControl, FullscreenControl, GeolocateControl } from 'maplibre-gl'
+import { Map as MapLibreMap, ScaleControl, FullscreenControl, GeolocateControl, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+// MapLibre finds its web worker relative to its own module URL. Once Vite
+// bundles the library into a hashed chunk that file doesn't exist, the worker
+// 404s, the map's 'load' event never fires and no data layer is ever drawn -
+// in production only (dev serves the package unbundled). Have Vite build the
+// worker as its own chunk and tell MapLibre where it ended up.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { getBasemaps } from '@/services/api'
+
+if (import.meta.env.PROD) setWorkerUrl(maplibreWorkerUrl)
 
 const BUILTIN_OSM_ID      = 'basemap-osm'
 const HIGHLIGHT_SOURCE_ID = 'highlight-src'

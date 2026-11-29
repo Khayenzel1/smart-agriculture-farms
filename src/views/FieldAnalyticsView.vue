@@ -32,6 +32,7 @@
           <Button label="Generate Demo Data" icon="pi pi-sparkles" :loading="generatingDemo"
                   class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold" size="small"
                   @click="handleGenerateDemoData" />
+          <ExportAnalysisButton :build-report="buildReport" label="Export" size="small" outlined />
         </div>
       </div>
 
@@ -201,6 +202,8 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Filler
 } from 'chart.js'
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
+import ExportAnalysisButton from '@/components/ExportAnalysisButton.vue'
+import { fmt, section, table } from '@/utils/analysisExport'
 import {
   getNdviHistory, getNdviTrend,
   getSoilHistory, getSoilProperties,
@@ -399,6 +402,59 @@ watch(() => picker.selectedFeature.value, (f) => {
 watch(() => picker.selectedProjectUuid.value, () => {
   if (picker.selectedProjectUuid.value) fetchWeatherHistory()
 })
+
+// ── Export ─────────────────────────────────────────────────────
+// What the page currently shows for the picked feature, in the shape
+// utils/analysisExport.js turns into a PDF or CSV. Empty sections are left out.
+function buildReport() {
+  const feature = picker.selectedFeature.value
+  const p = feature?.properties || {}
+  const project = picker.projects.value.find(x => x.uuid === picker.selectedProjectUuid.value)
+  const soil = soilProperties.value
+
+  return {
+    title: 'Field analytics',
+    subtitle: p.farm_name || p.name || `Feature ${feature?.id ?? ''}`.trim(),
+    meta: [
+      ['Project', project?.name],
+      ['Layer', picker.selectedLayer.value?.display_name],
+      ['Feature ID', feature?.id],
+      ['Crop', p.crop_type],
+    ],
+    sections: [
+      section('NDVI history', [], [
+        table('NDVI history', ['Date', 'NDVI'], ndviHistory.value.map(r => [r.date, fmt(r.ndvi, 3)])),
+      ]),
+      section('Soil', soil ? [
+        ['Texture', soil.texture_class],
+        ['pH', soil.ph_estimate],
+        ['pH status', soil.ph_status?.label],
+      ] : [], [
+        table('Soil history', ['Date', 'Moisture (%)', 'pH'],
+            soilHistory.value.map(r => [r.date, fmt(r.moisture_pct), fmt(r.ph_estimate)])),
+      ]),
+      section('Land cover', [], [
+        table('Land cover history', ['Dominant class', 'From', 'To', 'Confidence'],
+            lulcHistory.value.map(r => [r.dominant_class, r.date_start, r.date_end,
+              r.confidence_pct != null ? `${r.confidence_pct.toFixed(0)}%` : null])),
+        table('Current breakdown', ['Class', 'Share'],
+            (lulcStats.value?.breakdown || []).map(b => [b.label, `${fmt(b.percentage)}%`])),
+      ]),
+      section(showLayerAlerts.value ? 'Disaster alerts (whole layer)' : 'Disaster alerts', [], [
+        table('Disaster alerts', ['Type', 'Severity', 'Description', 'Detected'],
+            displayedAlerts.value.map(a => [a.disaster_type, a.severity, a.description || a.title, a.detected_at])),
+      ]),
+      section('Recommendations', [], [
+        table('Recommendations', ['Priority', 'Generated', 'Recommendation'],
+            recHistory.value.map(r => [r.priority, r.generated_at, r.text])),
+      ]),
+      section('Weather history (project location)', [], [
+        table('Weather history', ['Month', 'Temperature (°C)', 'Rainfall (mm)'],
+            (weatherHistory.value?.monthly_data || []).map(m => [m.month, fmt(m.temperature_c), fmt(m.rainfall_mm)])),
+      ]),
+    ],
+  }
+}
 
 // ── Chart data ─────────────────────────────────────────────────
 const lineChartOptions = computed(() => ({

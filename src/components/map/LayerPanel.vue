@@ -275,8 +275,8 @@ const menuLayer    = ref(null)
 
 const menuItems = computed(() => [
   {
-    label: 'View on map',
-    icon:  'pi pi-map',
+    label: 'Zoom to layer',
+    icon:  'pi pi-search-plus',
     command: () => emit('layer-selected', menuLayer.value),
   },
   {

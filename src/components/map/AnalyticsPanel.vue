@@ -409,8 +409,8 @@
 
     <!-- ── FOOTER ACTION BAR ──────────────────────────────────── -->
     <div class="shrink-0 flex gap-2 p-3 border-t" style="border-color:var(--c-border); background:var(--c-inset);">
-      <Button label="Export analysis" icon="pi pi-download" class="flex-1"
-              style="background:var(--c-accent); color:var(--c-on-accent); border:none; font-weight:600;" />
+      <ExportAnalysisButton :build-report="buildReport" class="flex-1"
+              style="background:var(--c-accent-solid); color:var(--c-on-accent); border:none; font-weight:600;" />
       <Button icon="pi pi-share-alt" outlined style="border-color:var(--c-border); color:var(--c-muted); width:44px;" />
     </div>
 
@@ -426,6 +426,8 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import ProgressSpinner from 'primevue/progressspinner'
+import ExportAnalysisButton from '@/components/ExportAnalysisButton.vue'
+import { fmt, section, table } from '@/utils/analysisExport'
 import {
   getNdvi, getNdviTrend, getNdviChange,
   getSoilProfile, getFeatureRecommendation,
@@ -604,6 +606,79 @@ async function fetchBoth() {
   await Promise.all([fetchRecommendations(), fetchYield()])
 }
 
+// ── Export ─────────────────────────────────────────────────────
+// Everything currently loaded in the panel, in the shape utils/analysisExport.js
+// turns into a PDF or CSV. Sections that haven't been fetched are left out.
+function buildReport() {
+  const p = props.feature?.properties || {}
+  const ndvi = ndviData.value
+  const soil = soilData.value
+  const lulc = lulcData.value
+  const y = yieldData.value
+  const pct = (v) => (v == null ? null : `${v}%`)
+
+  return {
+    title: 'Field analysis',
+    subtitle: p.farm_name || p.name || `Feature ${props.feature?.id ?? ''}`.trim(),
+    meta: [
+      ['Feature ID', props.feature?.id],
+      ['Crop', p.crop_type],
+      ['Area', p.area_ha != null ? `${p.area_ha} ha` : null],
+      ['Owner', p.owner],
+    ],
+    sections: [
+      section('Vegetation health', ndvi ? [
+        ['NDVI', fmt(ndvi.ndvi, 3)],
+        ['NDVI status', getNdviLabel(ndvi.ndvi)],
+        ['SAVI (soil adjusted)', fmt(ndvi.savi, 3)],
+        ['NDWI (water index)', fmt(ndvi.ndwi, 3)],
+        ['LAI (leaf area index)', fmt(ndvi.lai, 3)],
+        ['30-day trend', ndviChange.value?.trend],
+      ] : [], [
+        table('NDVI trend (90 days)', ['Date', 'NDVI'], ndviTrend.value.map(d => [d.date, fmt(d.ndvi, 3)])),
+      ]),
+      section('Soil', soil ? [
+        ['Surface moisture', pct(soil.moisture?.surface_pct)],
+        ['Moisture status', soil.moisture?.status?.label],
+        ['pH', soil.properties?.ph_estimate],
+        ['pH status', soil.properties?.ph_status?.label],
+        ['Organic carbon', soil.properties?.organic_carbon != null ? `${soil.properties.organic_carbon} g/kg` : null],
+        ['Organic carbon status', soil.properties?.oc_status?.label],
+        ['Texture', soil.properties?.texture_class],
+        ['Clay', pct(soil.properties?.clay_pct)],
+        ['Sand', pct(soil.properties?.sand_pct)],
+      ] : []),
+      section('Land cover', lulc ? [['Dominant class', lulc.dominant_class]] : [], [
+        table('Class shares', ['Class', 'Share'],
+            Object.entries(lulc?.probabilities || {})
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, share]) => [capitalize(name), `${Math.round(share * 100)}%`])),
+      ]),
+      section('Disaster risk', [], [
+        table('Disaster risk', ['Hazard', 'Risk', 'Assessment'], disasterData.value
+            ? disasterTypes.map(t => [capitalize(t.key), getRisk(t.key), disasterData.value[t.key]?.alert_message])
+            : []),
+      ]),
+      section('Yield & farm health', [
+        ['Farm health score', healthScore.value != null ? `${healthScore.value} / 100` : null],
+        ['Health status', healthScore.value != null ? healthStatus.value : null],
+        ['Predicted yield', y ? `${y.predicted_yield} ${y.unit || 't/ha'}` : null],
+        ['Confidence', y?.confidence_pct != null
+            ? `${y.confidence_pct}%${y.ground_truth_validated === false ? ' (modelled)' : ''}` : null],
+        ['Confidence basis', y?.confidence_basis],
+      ]),
+      section('Recommendations', [], [
+        table('Recommendations', ['Priority', 'Recommendation', 'Detail'],
+            recommendations.value.map(r => [r.priority, r.title, r.detail])),
+      ]),
+      section('Weather outlook', [['Farming suitability', weatherSummary.value?.farming_suitability]], [
+        table('5-day forecast', ['Date', 'Day', 'Max temp (°C)', 'Rain (mm)'],
+            weatherForecast.value.map(d => [d.date, d.day, d.temp, d.rain])),
+      ]),
+    ],
+  }
+}
+
 // ── Computed helpers ───────────────────────────────────────────
 const indices = computed(() => [
   { key: 'ndvi', label: 'NDVI',  color: 'var(--c-accent)', sub: getNdviLabel(ndviData.value?.ndvi) },
@@ -697,7 +772,7 @@ function priorityColor(p) {
 
 function priorityBadgeStyle(p) {
   const c = priorityColor(p)
-  return `background:${c}22; color:${c};`
+  return `background:color-mix(in srgb, ${c} 13%, transparent); color:${c};`
 }
 
 function getHealthColor(v) {

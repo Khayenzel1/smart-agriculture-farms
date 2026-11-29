@@ -138,6 +138,8 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import bbox from '@turf/bbox'
 import Button from 'primevue/button'
+import { useToast } from 'primevue/usetoast'
+import { describeApiError } from '@/utils/apiError'
 
 import { useMap }       from '@/composables/map/useMap'
 import { useMapLayers } from '@/composables/map/useMapLayers'
@@ -155,6 +157,7 @@ import { getAttributes, getNdvi, deleteFeature, bulkDeleteFeatures } from '@/ser
 
 const route  = useRoute()
 const router = useRouter()
+const toast  = useToast()
 
 const projectUuid = route.params.projectUuid
 const projectName = ref('Map')
@@ -190,7 +193,7 @@ const {
 const {
   addOrUpdateLayer, refreshLayer, removeLayer,
   setLayerVisibility,
-  getLayerFeatures, getLayerBbox, getAllBbox, getRegisteredUuids,
+  getLayerFeatures, getLayerBbox, getAllBbox, getRegisteredUuids, getLayerProblem,
   queryFeaturesAt,
 } = useMapLayers(getMap, whenReady)
 
@@ -214,20 +217,62 @@ async function onLayersLoaded(layers) {
   const incomingUuids = new Set(layers.map(l => l.uuid))
   getRegisteredUuids().forEach(uuid => { if (!incomingUuids.has(uuid)) removeLayer(uuid) })
 
-  await Promise.all(layers.map(l => addOrUpdateLayer(l)))
+  // One layer failing must not stop the others from drawing, and must not
+  // fail silently: say which layer and why.
+  const results = await Promise.allSettled(layers.map(l => addOrUpdateLayer(l)))
+  results.forEach((r, i) => {
+    if (r.status !== 'rejected') return
+    console.error('Layer failed to load', layers[i], r.reason)
+    const isHttp = r.reason?.isAxiosError
+    toast.add({
+      severity: 'error',
+      summary: `Couldn't load "${layerLabel(layers[i])}"`,
+      detail: isHttp ? describeApiError(r.reason) : (r.reason?.message || 'Unknown error'),
+      life: 10000,
+    })
+  })
+  // Layers that loaded but can't be drawn (e.g. wrong coordinate system).
+  // An empty layer is normal, so that one is only reported on "Zoom to layer".
+  layers.forEach(l => {
+    const problem = getLayerProblem(l.uuid, { ignoreEmpty: true })
+    if (problem) {
+      toast.add({ severity: 'warn', summary: `"${layerLabel(l)}" can't be shown`, detail: problem, life: 12000 })
+    }
+  })
+
   const box = getAllBbox()
   if (box) fitBounds(box)
 }
+
+const layerLabel = (layer) => layer?.display_name || layer?.name || 'Layer'
 
 function onLayerToggled({ uuid, visible }) {
   setLayerVisibility(uuid, visible)
 }
 
 async function onLayerSelected(layer) {
-  activeLayerUuid.value       = layer.uuid
-  activeLayerAttributes.value = (await getAttributes(layer.uuid)).data || []
+  activeLayerUuid.value = layer.uuid
+
+  // Zoom first: it doesn't depend on the attribute schema loading.
   const box = getLayerBbox(layer.uuid)
-  if (box) fitBounds(box)
+  if (box) {
+    fitBounds(box)
+  } else {
+    toast.add({
+      severity: 'warn',
+      summary: `Nothing to zoom to in "${layerLabel(layer)}"`,
+      detail: getLayerProblem(layer.uuid)
+          || 'The features for this layer did not load. Reload the page; if it keeps happening, the server is rejecting the request.',
+      life: 10000,
+    })
+  }
+
+  try {
+    activeLayerAttributes.value = (await getAttributes(layer.uuid)).data || []
+  } catch (err) {
+    activeLayerAttributes.value = []
+    toast.add({ severity: 'error', summary: 'Could not load layer attributes', detail: describeApiError(err), life: 6000 })
+  }
 }
 
 async function onOpenAttributeTable(layer) {

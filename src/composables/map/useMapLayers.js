@@ -10,8 +10,39 @@ const outlineId = (uuid) => `lyr-${uuid}-outline`
 const lineId    = (uuid) => `lyr-${uuid}-line`
 const circleId  = (uuid) => `lyr-${uuid}-circle`
 
+// The API can emit bare NaN/Infinity for numeric attributes (Python's JSON
+// encoder allows them). That is not valid JSON, so axios hands the body back as
+// a string and the layer would silently load as empty. Null them out and parse.
+function parseLenient(body) {
+    if (typeof body !== 'string') return body
+    return JSON.parse(body.replace(/([:[,]\s*)(-?Infinity|NaN)\b/g, '$1null'))
+}
+
+// A layer whose coordinates are not lon/lat (uploaded in a projected CRS such as
+// UTM) can't be drawn, and would make fitBounds throw for every other layer too.
+function outsideLonLat(box) {
+    if (!box || box.some(v => !Number.isFinite(v))) return true
+    const [minX, minY, maxX, maxY] = box
+    return minX < -180 || maxX > 180 || minY < -90 || maxY > 90
+}
+
+// Why a layer that loaded without error still shows nothing, or null if it is drawable.
+function diagnose(geojson, total) {
+    if (!geojson.features.length) {
+        return total > 0
+            ? `This layer has ${total} record(s) but none of them has a geometry.`
+            : 'This layer has no features yet. Upload data or draw a feature to see it on the map.'
+    }
+    if (outsideLonLat(bbox(geojson))) {
+        return 'The coordinates in this layer are not longitude/latitude, so it cannot be drawn. '
+            + 'It was probably uploaded in a projected coordinate system (e.g. UTM). '
+            + 'Re-export the file as WGS84 (EPSG:4326) and upload it again.'
+    }
+    return null
+}
+
 export function useMapLayers(getMap, whenReady) {
-    // uuid -> { geojson, allLayerIds, interactiveLayerIds }
+    // uuid -> { geojson, allLayerIds, interactiveLayerIds, problem }
     const registry      = new Map()
     const layerIdToUuid = new Map()
 
@@ -21,7 +52,10 @@ export function useMapLayers(getMap, whenReady) {
         let pagination = null
         do {
             const res = await getFeatures(layerUuid, { page, page_size: 1000 })
-            const geoJson = res.data
+            const geoJson = parseLenient(res.data)
+            if (!geoJson || !Array.isArray(geoJson.features)) {
+                throw new Error('The server returned an unexpected response for this layer.')
+            }
             all = all.concat(geoJson.features || [])
             pagination = geoJson.pagination
             page += 1
@@ -30,7 +64,10 @@ export function useMapLayers(getMap, whenReady) {
         if (pagination?.has_next) {
             console.warn(`Layer ${layerUuid}: more than ${MAX_FEATURES_PER_LAYER} features, truncating for map display`)
         }
-        return { type: 'FeatureCollection', features: all }
+        return {
+            geojson: { type: 'FeatureCollection', features: all },
+            total: pagination?.total_features ?? all.length,
+        }
     }
 
     function addStyleLayers(map, layer) {
@@ -76,7 +113,13 @@ export function useMapLayers(getMap, whenReady) {
     }
 
     async function addOrUpdateLayer(layer) {
-        const geojson = await fetchAllFeatures(layer.uuid)
+        const { geojson: fetched, total } = await fetchAllFeatures(layer.uuid)
+        const problem = diagnose(fetched, total)
+        // Undrawable coordinates are kept out of the map source entirely.
+        const undrawable = !!problem && (fetched.features.length > 0 || total > 0)
+        const geojson = problem && fetched.features.length
+            ? { type: 'FeatureCollection', features: [] }
+            : fetched
 
         await new Promise(resolve => whenReady(resolve))
         const map = getMap()
@@ -85,10 +128,12 @@ export function useMapLayers(getMap, whenReady) {
         if (existing) {
             map.getSource(sourceId(layer.uuid))?.setData(geojson)
             existing.geojson = geojson
+            existing.problem = problem
+            existing.undrawable = undrawable
         } else {
             map.addSource(sourceId(layer.uuid), { type: 'geojson', data: geojson })
             const { allLayerIds, interactiveLayerIds } = addStyleLayers(map, layer)
-            registry.set(layer.uuid, { geojson, allLayerIds, interactiveLayerIds })
+            registry.set(layer.uuid, { geojson, allLayerIds, interactiveLayerIds, problem, undrawable })
         }
         return geojson
     }
@@ -114,6 +159,15 @@ export function useMapLayers(getMap, whenReady) {
 
     function getRegisteredUuids() {
         return Array.from(registry.keys())
+    }
+
+    /** Why a loaded layer shows nothing on the map, or null if it is fine. */
+    function getLayerProblem(uuid, { ignoreEmpty = false } = {}) {
+        const entry = registry.get(uuid)
+        if (!entry?.problem) return null
+        // An empty layer is normal; "undrawable" means it had features we dropped.
+        if (ignoreEmpty && !entry.undrawable) return null
+        return entry.problem
     }
 
     function getLayerFeatures(uuid) {
@@ -152,7 +206,7 @@ export function useMapLayers(getMap, whenReady) {
     return {
         addOrUpdateLayer, refreshLayer, removeLayer,
         setLayerVisibility,
-        getLayerFeatures, getLayerBbox, getAllBbox, getRegisteredUuids,
+        getLayerFeatures, getLayerBbox, getAllBbox, getRegisteredUuids, getLayerProblem,
         queryFeaturesAt,
     }
 }

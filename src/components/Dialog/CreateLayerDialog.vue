@@ -2,19 +2,19 @@
   <Dialog v-model:visible="visible" header="New Layer" :modal="true" :style="{ width: '440px' }">
     <div class="grid grid-cols-2 gap-3 pt-2">
       <div class="flex flex-col gap-1 col-span-2 sm:col-span-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Display Name *</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Display Name *</label>
         <InputText v-model="form.display_name" placeholder="e.g. Farm Boundaries" class="w-full" autofocus />
       </div>
       <div class="flex flex-col gap-1 col-span-2 sm:col-span-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Table Name *</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Table Name *</label>
         <InputText v-model="form.table_name" placeholder="farm_boundaries_2024" class="w-full" />
       </div>
       <div class="flex flex-col gap-1 col-span-2 sm:col-span-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Geometry Type *</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Geometry Type *</label>
         <Select v-model="form.geometry_type" :options="geometryTypes" class="w-full" />
       </div>
       <div class="flex flex-col gap-1 col-span-2 sm:col-span-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Layer Group</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Layer Group</label>
         <Select v-model="form.layergroup_uuid" :options="groupOptions"
                 option-label="name" option-value="uuid"
                 placeholder="None" class="w-full" />
@@ -23,7 +23,7 @@
     <template #footer>
       <Button label="Cancel" text severity="secondary" @click="visible = false" />
       <Button label="Create Layer" icon="pi pi-check" :loading="loading"
-              class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+              class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
               @click="handleSubmit" />
     </template>
   </Dialog>

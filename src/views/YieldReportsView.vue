@@ -2,49 +2,49 @@
   <div class="p-6 pb-24 lg:pb-8">
     <div class="max-w-7xl mx-auto">
       <div class="mb-6">
-        <h1 class="text-[30px] font-bold text-[#dce2f7] tracking-tight">Yield Reports</h1>
-        <p class="text-[14px] text-[#bccbb9] mt-1">
+        <h1 class="text-[30px] font-bold text-[var(--c-text)] tracking-tight">Yield Reports</h1>
+        <p class="text-[14px] text-[var(--c-muted)] mt-1">
           Predicted and recorded yield data, and the model behind it.
         </p>
       </div>
 
       <!-- Model status -->
-      <div class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5 mb-6 flex items-center justify-between flex-wrap gap-4">
+      <div class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5 mb-6 flex items-center justify-between flex-wrap gap-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-lg flex items-center justify-center"
-               :class="modelInfo?.trained ? 'bg-emerald-900/30' : 'bg-[#232a3a]'">
-            <i class="pi pi-cog text-lg" :class="modelInfo?.trained ? 'text-[#4be277]' : 'text-[#869585]'" />
+               :class="modelInfo?.trained ? 'bg-[var(--c-accent)]/15' : 'bg-[var(--c-raised)]'">
+            <i class="pi pi-cog text-lg" :class="modelInfo?.trained ? 'text-[var(--c-accent)]' : 'text-[var(--c-faint)]'" />
           </div>
           <div>
-            <p class="text-[14px] font-semibold text-[#dce2f7]">
+            <p class="text-[14px] font-semibold text-[var(--c-text)]">
               {{ modelInfo?.trained ? 'Model trained' : 'Model not trained yet' }}
             </p>
-            <p v-if="modelInfo?.trained" class="text-[11px] text-[#869585]">
+            <p v-if="modelInfo?.trained" class="text-[11px] text-[var(--c-faint)]">
               MAE {{ modelInfo.mae?.toFixed?.(2) ?? modelInfo.mae }} · R² {{ modelInfo.r2?.toFixed?.(2) ?? modelInfo.r2 }}
               · {{ modelInfo.n_samples }} samples
             </p>
-            <p v-else class="text-[11px] text-[#869585]">Train it on synthetic data — no real records required.</p>
+            <p v-else class="text-[11px] text-[var(--c-faint)]">Train it on synthetic data — no real records required.</p>
           </div>
         </div>
         <Button label="Train model" icon="pi pi-refresh" :loading="training"
-                class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold" @click="handleTrainModel" />
+                class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold" @click="handleTrainModel" />
       </div>
 
       <!-- Picker bar -->
-      <div class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5 mb-6 flex flex-wrap items-end gap-4">
+      <div class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5 mb-6 flex flex-wrap items-end gap-4">
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-semibold tracking-widest uppercase text-[#869585]">Project</label>
+          <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Project</label>
           <Select v-model="picker.selectedProjectUuid.value" :options="picker.projects.value"
                   option-label="name" option-value="uuid" placeholder="Choose a project…" class="w-56" />
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-semibold tracking-widest uppercase text-[#869585]">Layer</label>
+          <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Layer</label>
           <Select v-model="picker.selectedLayerUuid.value" :options="picker.layers.value"
                   option-label="display_name" option-value="uuid" placeholder="Choose a layer…" class="w-56"
                   :disabled="!picker.selectedProjectUuid.value" :loading="picker.loadingLayers.value" />
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-semibold tracking-widest uppercase text-[#869585]">Feature</label>
+          <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Feature</label>
           <Select v-model="picker.selectedFeature.value" :options="featureOptions"
                   option-label="label" placeholder="Choose a feature…" class="w-56"
                   :disabled="!picker.selectedLayerUuid.value" :loading="picker.loadingFeatures.value" />
@@ -52,38 +52,38 @@
         <div v-if="picker.selectedFeature.value" class="flex items-end gap-2">
           <Select v-model="cropType" :options="cropTypes" class="w-32" size="small" />
           <Button label="Generate Demo Data" icon="pi pi-sparkles" :loading="generatingDemo"
-                  class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold" size="small"
+                  class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold" size="small"
                   @click="handleGenerateDemoData" />
         </div>
       </div>
 
       <!-- No feature selected -->
       <div v-if="!picker.selectedFeature.value" class="flex flex-col items-center justify-center py-24 text-center">
-        <div class="w-20 h-20 rounded-2xl bg-[#232a3a] border border-[#3d4a3d] flex items-center justify-center mb-4">
-          <i class="pi pi-chart-line text-4xl text-[#ffba61]" />
+        <div class="w-20 h-20 rounded-2xl bg-[var(--c-raised)] border border-[var(--c-border)] flex items-center justify-center mb-4">
+          <i class="pi pi-chart-line text-4xl text-[var(--c-warn)]" />
         </div>
-        <p class="text-[#bccbb9] text-sm">Pick a project, layer, and feature above to predict or record yield.</p>
+        <p class="text-[var(--c-muted)] text-sm">Pick a project, layer, and feature above to predict or record yield.</p>
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         <!-- Predict -->
-        <section class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5">
-          <h3 class="text-[14px] font-semibold text-[#dce2f7] flex items-center gap-2 mb-3">
-            <i class="pi pi-chart-line text-[#4be277]" /> Predict yield
+        <section class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5">
+          <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2 mb-3">
+            <i class="pi pi-chart-line text-[var(--c-accent)]" /> Predict yield
           </h3>
           <div class="flex items-end gap-2 mb-4">
             <Select v-model="cropType" :options="cropTypes" class="flex-1" size="small" />
             <Button label="Predict" icon="pi pi-play" size="small" :loading="predicting"
-                    class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915]" @click="handlePredict" />
+                    class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)]" @click="handlePredict" />
           </div>
-          <div v-if="prediction" class="bg-[#0c1322] border border-[#3d4a3d] rounded-lg p-4 text-center">
-            <span class="block text-[28px] font-bold text-[#dce2f7]">{{ prediction.predicted_yield }}</span>
-            <span class="text-[11px] text-[#869585]">{{ prediction.yield_unit || 'bags/acre' }}</span>
+          <div v-if="prediction" class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg p-4 text-center">
+            <span class="block text-[28px] font-bold text-[var(--c-text)]">{{ prediction.predicted_yield }}</span>
+            <span class="text-[11px] text-[var(--c-faint)]">{{ prediction.yield_unit || 'bags/acre' }}</span>
             <span class="block mt-1 text-[10px] px-2 py-0.5 rounded-full inline-block"
                   :style="prediction.ground_truth_validated === false
-                    ? 'background:rgba(250,204,21,0.15); color:#facc15;'
-                    : 'background:rgba(75,226,119,0.15); color:#4be277;'"
+                    ? 'background:color-mix(in srgb, var(--c-yellow) 15%, transparent); color:var(--c-yellow);'
+                    : 'background:color-mix(in srgb, var(--c-accent) 15%, transparent); color:var(--c-accent);'"
                   :title="prediction.confidence_basis || ''">
               {{ prediction.confidence_pct }}% confidence{{
                 prediction.ground_truth_validated === false ? ' (modelled)' : '' }}
@@ -92,9 +92,9 @@
         </section>
 
         <!-- Record actual -->
-        <section class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5">
-          <h3 class="text-[14px] font-semibold text-[#dce2f7] flex items-center gap-2 mb-3">
-            <i class="pi pi-pencil text-[#adc6ff]" /> Record actual yield
+        <section class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5">
+          <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2 mb-3">
+            <i class="pi pi-pencil text-[var(--c-info)]" /> Record actual yield
           </h3>
           <div class="grid grid-cols-2 gap-3">
             <InputNumber v-model="actualForm.actual_yield" placeholder="Bags / acre" class="w-full" size="small" />
@@ -103,37 +103,37 @@
             <InputNumber v-model="actualForm.year" placeholder="Year" :use-grouping="false" class="w-full" size="small" />
           </div>
           <Button label="Save record" icon="pi pi-check" size="small" :loading="savingActual"
-                  class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold mt-3" @click="handleRecordActual" />
+                  class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold mt-3" @click="handleRecordActual" />
         </section>
 
         <!-- Prediction history -->
-        <section class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5">
-          <h3 class="text-[14px] font-semibold text-[#dce2f7] mb-3">Prediction history</h3>
-          <div v-if="loadingHistory" class="py-6 text-center text-[#869585] text-sm">Loading…</div>
+        <section class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5">
+          <h3 class="text-[14px] font-semibold text-[var(--c-text)] mb-3">Prediction history</h3>
+          <div v-if="loadingHistory" class="py-6 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="predictions.length" class="space-y-1.5 max-h-[220px] overflow-y-auto">
             <div v-for="p in predictions" :key="p.id"
-                 class="flex items-center justify-between text-[12px] border-b border-[#3d4a3d] pb-1.5">
-              <span class="text-[#dce2f7] capitalize">{{ p.crop_type }}</span>
-              <span class="text-[#4be277] font-mono">{{ p.predicted_yield }} {{ p.yield_unit }}</span>
-              <span class="text-[#869585]">{{ p.predicted_at?.slice(0, 10) }}</span>
+                 class="flex items-center justify-between text-[12px] border-b border-[var(--c-border)] pb-1.5">
+              <span class="text-[var(--c-text)] capitalize">{{ p.crop_type }}</span>
+              <span class="text-[var(--c-accent)] font-mono">{{ p.predicted_yield }} {{ p.yield_unit }}</span>
+              <span class="text-[var(--c-faint)]">{{ p.predicted_at?.slice(0, 10) }}</span>
             </div>
           </div>
-          <p v-else class="text-[#869585] text-sm py-6 text-center">No predictions yet.</p>
+          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No predictions yet.</p>
         </section>
 
         <!-- Actual yield records -->
-        <section class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5">
-          <h3 class="text-[14px] font-semibold text-[#dce2f7] mb-3">Actual yield records</h3>
-          <div v-if="loadingHistory" class="py-6 text-center text-[#869585] text-sm">Loading…</div>
+        <section class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5">
+          <h3 class="text-[14px] font-semibold text-[var(--c-text)] mb-3">Actual yield records</h3>
+          <div v-if="loadingHistory" class="py-6 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="actuals.length" class="space-y-1.5 max-h-[220px] overflow-y-auto">
             <div v-for="a in actuals" :key="a.id"
-                 class="flex items-center justify-between text-[12px] border-b border-[#3d4a3d] pb-1.5">
-              <span class="text-[#dce2f7] capitalize">{{ a.crop_type }}</span>
-              <span class="text-[#adc6ff] font-mono">{{ a.actual_yield }} {{ a.yield_unit }}</span>
-              <span class="text-[#869585]">{{ a.season || '—' }} {{ a.year || '' }}</span>
+                 class="flex items-center justify-between text-[12px] border-b border-[var(--c-border)] pb-1.5">
+              <span class="text-[var(--c-text)] capitalize">{{ a.crop_type }}</span>
+              <span class="text-[var(--c-info)] font-mono">{{ a.actual_yield }} {{ a.yield_unit }}</span>
+              <span class="text-[var(--c-faint)]">{{ a.season || '—' }} {{ a.year || '' }}</span>
             </div>
           </div>
-          <p v-else class="text-[#869585] text-sm py-6 text-center">No actual yield records yet.</p>
+          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No actual yield records yet.</p>
         </section>
 
       </div>

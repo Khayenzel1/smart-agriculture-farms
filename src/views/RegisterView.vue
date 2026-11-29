@@ -1,24 +1,25 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-950">
+  <div class="min-h-screen flex items-center justify-center bg-[var(--c-inset)]">
+    <div class="fixed top-4 right-4 z-10"><ThemeToggle /></div>
     <div class="w-full max-w-md px-6">
 
       <!-- Logo / Brand -->
       <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-green-600 mb-4">
-          <i class="pi pi-map text-white text-3xl" />
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--c-accent-solid)] mb-4">
+          <i class="pi pi-map text-[var(--c-on-accent)] text-3xl" />
         </div>
-        <h1 class="text-3xl font-bold text-white">{{ APP_NAME }}</h1>
-        <p class="text-gray-400 mt-1">{{ APP_TAGLINE }}</p>
+        <h1 class="text-3xl font-bold text-[var(--c-text)]">{{ APP_NAME }}</h1>
+        <p class="text-[var(--c-muted)] mt-1">{{ APP_TAGLINE }}</p>
       </div>
 
       <!-- Card -->
-      <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800">
-        <h2 class="text-xl font-semibold text-white mb-6">Create an account</h2>
+      <div class="bg-[var(--c-panel)] rounded-2xl p-8 border border-[var(--c-border)]">
+        <h2 class="text-xl font-semibold text-[var(--c-text)] mb-6">Create an account</h2>
 
         <form @submit.prevent="handleRegister" class="flex flex-col gap-4">
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm text-gray-400">Username</label>
+            <label class="text-sm text-[var(--c-muted)]">Username</label>
             <InputText
                 v-model="form.username"
                 placeholder="e.g. diana"
@@ -28,7 +29,7 @@
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm text-gray-400">Email</label>
+            <label class="text-sm text-[var(--c-muted)]">Email</label>
             <InputText
                 v-model="form.email"
                 type="email"
@@ -39,7 +40,7 @@
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm text-gray-400">Password</label>
+            <label class="text-sm text-[var(--c-muted)]">Password</label>
             <Password
                 v-model="form.password"
                 placeholder="Create a password"
@@ -60,9 +61,9 @@
 
         </form>
 
-        <p class="text-center text-gray-500 text-sm mt-6">
+        <p class="text-center text-[var(--c-faint)] text-sm mt-6">
           Already have an account?
-          <RouterLink to="/login" class="text-green-400 hover:text-green-300 font-medium">
+          <RouterLink to="/login" class="text-[var(--c-accent)] hover:text-[var(--c-accent)] font-medium">
             Sign in
           </RouterLink>
         </p>
@@ -73,6 +74,7 @@
 </template>
 
 <script setup>
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { describeApiError } from '@/utils/apiError'
 import { APP_NAME, APP_TAGLINE } from '@/constants/brand'
 import { ref } from 'vue'

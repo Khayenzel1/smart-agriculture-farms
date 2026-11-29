@@ -29,7 +29,8 @@ app.use(PrimeVue, {
     theme: {
         preset: Aura,
         options: {
-            darkModeSelector: false
+            // PrimeVue components follow the app theme (see composables/useTheme.js)
+            darkModeSelector: '[data-theme="dark"]'
         }
     }
 })

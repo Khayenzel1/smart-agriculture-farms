@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm install       # install dependencies
-npm run dev       # start dev server at http://localhost:5400 (falls back to another port if taken)
+npm run dev       # start dev server at http://localhost:5400 (strict — fails if the port is taken)
 npm run build     # production build to dist/
 npm run preview   # preview the production build locally
 ```
@@ -62,6 +62,20 @@ touch MapLibre directly.
 against the same endpoints — they don't share state or components, just the same
 `services/api.js` wrappers and the same `layerColors.js` util. Keep both in sync
 when changing how layers or basemaps are created/edited/deleted.
+
+**Theme (light / dark).** Light is the default; `<html data-theme="dark">` switches
+to dark. The palette lives in `src/style.css` as CSS variables (`--c-inset`,
+`--c-panel`, `--c-text`, `--c-accent`...), `composables/useTheme.js` holds the shared
+state and persists the choice in `localStorage`, and `components/ThemeToggle.vue` is
+the button (app header and both auth pages). An inline script in `index.html` applies
+the saved theme before first paint, and PrimeVue's `darkModeSelector` in `main.js`
+follows the same attribute. **Never put a raw hex colour or a `gray-*` Tailwind class
+on UI chrome** — use `bg-[var(--c-panel)]`, `text-[var(--c-muted)]` and so on, or the
+surface will be wrong in one of the two themes. Chart.js draws on a canvas and can't
+read CSS variables: build chart data/options inside `computed()` and resolve colours
+with `cssVar('--c-accent')` from `useTheme.js` so they re-render on toggle. The
+exceptions are data colours that must match the map in both modes (`layerColors.js`,
+project colours, land-cover swatches).
 
 **Backend response quirks worth knowing:**
 - `GET /layers?project_uuid=...` (list) returns a slimmer shape than

@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="min-h-screen bg-gray-950">
+  <div id="app" class="min-h-screen bg-[var(--c-inset)]">
     <RouterView />
     <Toast />
   </div>

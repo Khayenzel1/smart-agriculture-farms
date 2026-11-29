@@ -1,13 +1,13 @@
 <template>
   <Dialog :visible="true" modal :header="`Edit ${gids.length} features`" :style="{ width: '420px' }" :closable="false">
     <div class="flex flex-col gap-3 pt-2">
-      <p class="text-xs text-gray-500">
+      <p class="text-xs text-[var(--c-faint)]">
         Leave a field blank to leave it unchanged. Filled-in fields are applied to all
         {{ gids.length }} selected features.
       </p>
 
       <div v-for="attr in sortedAttributes" :key="attr.id ?? attr.name" class="flex flex-col gap-1">
-        <label class="text-[10px] text-gray-400 uppercase font-bold">{{ attr.name }}</label>
+        <label class="text-[10px] text-[var(--c-muted)] uppercase font-bold">{{ attr.name }}</label>
 
         <InputText v-if="isTextType(attr.type)" v-model="form[attr.name]" class="w-full" />
         <InputNumber v-else-if="isNumberType(attr.type)" v-model="form[attr.name]" class="w-full"
@@ -18,7 +18,7 @@
         <DatePicker v-else-if="attr.type === 'date'" v-model="form[attr.name]" class="w-full" date-format="yy-mm-dd" />
       </div>
 
-      <p v-if="!attributes.length" class="text-xs text-gray-500 italic">
+      <p v-if="!attributes.length" class="text-xs text-[var(--c-faint)] italic">
         This layer has no attributes defined.
       </p>
     </div>

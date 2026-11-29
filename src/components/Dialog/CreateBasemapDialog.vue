@@ -5,11 +5,11 @@
 
       <!-- Presets -->
       <div v-if="!isEditing" class="flex flex-col gap-1.5">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Quick fill</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Quick fill</label>
         <div class="flex flex-wrap gap-1.5">
           <button v-for="preset in presets" :key="preset.name"
-                  class="text-[11px] px-2.5 py-1 rounded-full border border-[#3d4a3d] bg-[#232a3a]
-                         text-[#bccbb9] hover:border-[#22c55e] hover:text-[#dce2f7] transition-colors"
+                  class="text-[11px] px-2.5 py-1 rounded-full border border-[var(--c-border)] bg-[var(--c-raised)]
+                         text-[var(--c-muted)] hover:border-[var(--c-accent-solid)] hover:text-[var(--c-text)] transition-colors"
                   @click="applyPreset(preset)">
             {{ preset.name }}
           </button>
@@ -17,27 +17,27 @@
       </div>
 
       <div class="flex flex-col gap-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Name *</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Name *</label>
         <InputText v-model="form.name" placeholder="e.g. Google Satellite" class="w-full" autofocus />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Tile URL Template *</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Tile URL Template *</label>
         <InputText v-model="form.url_template" placeholder="https://.../{z}/{y}/{x}" class="w-full" />
-        <p class="text-[10px] text-[#869585]">Must contain {x}, {y}, and {z} placeholders.</p>
+        <p class="text-[10px] text-[var(--c-faint)]">Must contain {x}, {y}, and {z} placeholders.</p>
       </div>
       <div class="flex flex-col gap-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Attribution</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Attribution</label>
         <InputText v-model="form.attribution" placeholder="Optional" class="w-full" />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="text-[10px] text-[#869585] uppercase font-bold tracking-wider">Max Zoom</label>
+        <label class="text-[10px] text-[var(--c-faint)] uppercase font-bold tracking-wider">Max Zoom</label>
         <InputNumber v-model="form.max_zoom" :min="1" :max="24" class="w-full" />
       </div>
     </div>
     <template #footer>
       <Button label="Cancel" text severity="secondary" @click="visible = false" />
       <Button :label="isEditing ? 'Save' : 'Create'" icon="pi pi-check" :loading="loading"
-              class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+              class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
               @click="handleSubmit" />
     </template>
   </Dialog>

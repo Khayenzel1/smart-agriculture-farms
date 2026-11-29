@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-[calc(100vh-64px)] bg-gray-950 overflow-hidden">
+  <div class="flex flex-col h-[calc(100vh-64px)] bg-[var(--c-inset)] overflow-hidden">
 
     <MapToolbar
         :project-name="projectName"
@@ -27,7 +27,7 @@
                   enter-from-class="-translate-x-full"
                   leave-to-class="-translate-x-full">
         <div v-if="showLayerPanel"
-             class="w-[280px] min-w-[280px] bg-gray-900 border-r border-gray-800 overflow-y-auto z-10">
+             class="w-[280px] min-w-[280px] bg-[var(--c-panel)] border-r border-[var(--c-border)] overflow-y-auto z-10">
           <LayerPanel
               ref="layerPanelRef"
               :project-uuid="projectUuid"
@@ -45,8 +45,8 @@
         <!-- Edit session bar -->
         <div v-if="isEditing"
              class="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2
-                    bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 shadow-lg">
-          <span class="text-xs text-gray-300">Editing geometry — drag vertices to reshape</span>
+                    bg-[var(--c-raised)] border border-[var(--c-border)] rounded-lg px-3 py-2 shadow-lg">
+          <span class="text-xs text-[var(--c-muted)]">Editing geometry — drag vertices to reshape</span>
           <Button label="Save" size="small" :loading="savingEdit" @click="handleSaveEdit"
                   class="bg-emerald-600 border-emerald-600" />
           <Button label="Cancel" size="small" text severity="secondary" @click="cancelEdit" />
@@ -69,7 +69,7 @@
                   enter-from-class="translate-x-full"
                   leave-to-class="translate-x-full">
         <div v-if="showAnalyticsPanel && selectedFeature"
-             class="w-[400px] min-w-[400px] bg-gray-900 border-l border-gray-800 z-10 flex flex-col">
+             class="w-[400px] min-w-[400px] bg-[var(--c-panel)] border-l border-[var(--c-border)] z-10 flex flex-col">
           <AnalyticsPanel
               :layer-uuid="activeLayerUuid"
               :project-uuid="projectUuid"
@@ -86,7 +86,7 @@
                 enter-from-class="translate-y-full"
                 leave-to-class="translate-y-full">
       <div v-if="showAttributeTable && activeLayerUuid"
-           class="absolute bottom-0 left-0 right-0 h-[220px] bg-gray-900 border-t border-gray-800 z-50">
+           class="absolute bottom-0 left-0 right-0 h-[220px] bg-[var(--c-panel)] border-t border-[var(--c-border)] z-50">
         <AttributeTable
             :layer-uuid="activeLayerUuid"
             :features="layerFeatures"

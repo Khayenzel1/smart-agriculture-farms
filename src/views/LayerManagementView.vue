@@ -4,17 +4,17 @@
 
       <!-- Page Header -->
       <div class="mb-6">
-        <h1 class="text-[30px] font-bold text-[#dce2f7] tracking-tight">Layer Management</h1>
-        <p class="text-[14px] text-[#bccbb9] mt-1">
+        <h1 class="text-[30px] font-bold text-[var(--c-text)] tracking-tight">Layer Management</h1>
+        <p class="text-[14px] text-[var(--c-muted)] mt-1">
           Control visibility, data structures, and uploads for geospatial assets.
         </p>
       </div>
 
       <!-- Project Selector Bar -->
-      <div class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl p-5 mb-6">
+      <div class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl p-5 mb-6">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div class="flex flex-col gap-1.5 flex-1">
-            <label class="text-[10px] font-semibold tracking-widest uppercase text-[#869585]">
+            <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">
               Select Project
             </label>
             <Select
@@ -39,7 +39,7 @@
                 label="New Layer"
                 icon="pi pi-plus"
                 size="small"
-                class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+                class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
                 @click="openCreateLayer(null)"
             />
           </div>
@@ -49,21 +49,21 @@
       <!-- No project selected -->
       <div v-if="!selectedProjectUuid"
            class="flex flex-col items-center justify-center py-28 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-[#232a3a] border border-[#3d4a3d]
+        <div class="w-16 h-16 rounded-2xl bg-[var(--c-raised)] border border-[var(--c-border)]
                     flex items-center justify-center mb-4">
-          <i class="pi pi-th-large text-3xl text-[#869585]" />
+          <i class="pi pi-th-large text-3xl text-[var(--c-faint)]" />
         </div>
-        <p class="text-[#bccbb9] text-sm">Select a project to manage its layers</p>
+        <p class="text-[var(--c-muted)] text-sm">Select a project to manage its layers</p>
       </div>
 
       <template v-else>
         <!-- Section tabs -->
-        <div class="flex gap-1 mb-5 bg-[#191f2f] border border-[#3d4a3d] rounded-lg p-1 w-fit">
+        <div class="flex gap-1 mb-5 bg-[var(--c-panel)] border border-[var(--c-border)] rounded-lg p-1 w-fit">
           <button v-for="section in sections" :key="section.key"
                   class="px-4 py-2 rounded-md text-[12px] font-semibold transition-all"
                   :class="mainSection === section.key
-                    ? 'bg-[#22c55e] text-[#003915]'
-                    : 'text-[#869585] hover:text-[#dce2f7]'"
+                    ? 'bg-[var(--c-accent-solid)] text-[var(--c-on-accent)]'
+                    : 'text-[var(--c-faint)] hover:text-[var(--c-text)]'"
                   @click="mainSection = section.key">
             {{ section.label }}
           </button>
@@ -71,28 +71,28 @@
 
         <!-- Basemaps section -->
         <div v-if="mainSection === 'basemaps'"
-             class="bg-[#191f2f] border border-[#3d4a3d] rounded-xl overflow-hidden">
-          <div class="flex items-center justify-between px-4 py-3 border-b border-[#3d4a3d]">
-            <span class="text-[13px] font-semibold text-[#dce2f7]">Basemaps</span>
+             class="bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--c-border)]">
+            <span class="text-[13px] font-semibold text-[var(--c-text)]">Basemaps</span>
             <Button label="Add Basemap" icon="pi pi-plus" size="small"
-                    class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+                    class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
                     @click="openCreateBasemap" />
           </div>
 
-          <div v-if="loadingBasemaps" class="flex items-center gap-2 p-5 text-[#869585] text-[13px]">
-            <i class="pi pi-spin pi-spinner text-[#22c55e]" />
+          <div v-if="loadingBasemaps" class="flex items-center gap-2 p-5 text-[var(--c-faint)] text-[13px]">
+            <i class="pi pi-spin pi-spinner text-[var(--c-accent-solid)]" />
             <span>Loading basemaps...</span>
           </div>
 
-          <div v-else-if="basemaps.length" class="divide-y divide-[#3d4a3d]">
+          <div v-else-if="basemaps.length" class="divide-y divide-[var(--c-border)]">
             <div v-for="bm in basemaps" :key="bm.uuid"
-                 class="flex items-center gap-3 px-4 py-3 hover:bg-[#232a3a]/50 transition-colors">
-              <i class="pi pi-map text-[#22c55e]" />
+                 class="flex items-center gap-3 px-4 py-3 hover:bg-[var(--c-raised)]/50 transition-colors">
+              <i class="pi pi-map text-[var(--c-accent-solid)]" />
               <div class="flex-1 min-w-0">
-                <p class="text-[13px] text-[#dce2f7] font-medium">{{ bm.name }}</p>
-                <p class="text-[11px] text-[#869585] font-mono truncate">{{ bm.url_template }}</p>
+                <p class="text-[13px] text-[var(--c-text)] font-medium">{{ bm.name }}</p>
+                <p class="text-[11px] text-[var(--c-faint)] font-mono truncate">{{ bm.url_template }}</p>
               </div>
-              <span class="text-[10px] text-[#869585] shrink-0">max z{{ bm.max_zoom }}</span>
+              <span class="text-[10px] text-[var(--c-faint)] shrink-0">max z{{ bm.max_zoom }}</span>
               <Button icon="pi pi-pencil" text severity="secondary" size="small"
                       @click="openEditBasemap(bm)" />
               <Button icon="pi pi-trash" text severity="danger" size="small"
@@ -100,12 +100,12 @@
             </div>
           </div>
 
-          <div v-else class="flex flex-col items-center justify-center py-16 gap-2 text-[#869585] text-center px-8">
+          <div v-else class="flex flex-col items-center justify-center py-16 gap-2 text-[var(--c-faint)] text-center px-8">
             <i class="pi pi-map text-2xl" />
             <p class="text-[13px]">
               No custom basemaps yet — the default OpenStreetMap layer is always available on the map.
             </p>
-            <button class="text-[#22c55e] hover:underline text-[12px]" @click="openCreateBasemap">
+            <button class="text-[var(--c-accent-solid)] hover:underline text-[12px]" @click="openCreateBasemap">
               + Add basemap
             </button>
           </div>
@@ -115,20 +115,20 @@
       <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
         <!-- LEFT: Layer Tree -->
-        <div class="lg:col-span-4 bg-[#191f2f] border border-[#3d4a3d] rounded-xl overflow-hidden flex flex-col">
+        <div class="lg:col-span-4 bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl overflow-hidden flex flex-col">
 
           <!-- Sidebar Header -->
-          <div class="flex items-center justify-between px-4 py-3 border-b border-[#3d4a3d]">
-            <span class="text-[13px] font-semibold text-[#dce2f7]">Layers</span>
-            <button class="p-1 px-1.5 rounded text-[#869585] hover:bg-[#232a3a] hover:text-[#dce2f7] transition-colors"
+          <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--c-border)]">
+            <span class="text-[13px] font-semibold text-[var(--c-text)]">Layers</span>
+            <button class="p-1 px-1.5 rounded text-[var(--c-faint)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] transition-colors"
                     title="New Group" @click="openCreateGroup">
               <i class="pi pi-plus text-xs" />
             </button>
           </div>
 
           <!-- Loading -->
-          <div v-if="loading" class="flex items-center gap-2 p-5 text-[#869585] text-[13px]">
-            <i class="pi pi-spin pi-spinner text-[#22c55e]" />
+          <div v-if="loading" class="flex items-center gap-2 p-5 text-[var(--c-faint)] text-[13px]">
+            <i class="pi pi-spin pi-spinner text-[var(--c-accent-solid)]" />
             <span>Loading layers...</span>
           </div>
 
@@ -138,17 +138,17 @@
             <div v-for="group in groups" :key="group.uuid" class="group/folder">
               <!-- Group Row -->
               <div class="flex items-center gap-2 py-2 px-3 cursor-pointer select-none
-                          hover:bg-[#232a3a] transition-colors"
+                          hover:bg-[var(--c-raised)] transition-colors"
                    @click="toggleGroup(group.uuid)">
-                <i class="pi text-[10px] text-[#869585] transition-transform duration-200"
+                <i class="pi text-[10px] text-[var(--c-faint)] transition-transform duration-200"
                    :class="expandedGroups[group.uuid] ? 'pi-chevron-down' : 'pi-chevron-right'" />
-                <i class="pi pi-folder text-yellow-400 text-xs" />
-                <span class="flex-1 text-[12px] font-medium text-[#bccbb9]">{{ group.name }}</span>
-                <span class="text-[10px] bg-[#232a3a] text-[#869585] px-1.5 py-0.5 rounded-full">
+                <i class="pi pi-folder text-[var(--c-yellow)] text-xs" />
+                <span class="flex-1 text-[12px] font-medium text-[var(--c-muted)]">{{ group.name }}</span>
+                <span class="text-[10px] bg-[var(--c-raised)] text-[var(--c-faint)] px-1.5 py-0.5 rounded-full">
                   {{ group.layers?.length || 0 }}
                 </span>
                 <button class="opacity-0 group-hover/folder:opacity-100 p-1 rounded
-                               text-[#869585] hover:bg-[#2e3545] hover:text-[#dce2f7] transition-all"
+                               text-[var(--c-faint)] hover:bg-[var(--c-hover)] hover:text-[var(--c-text)] transition-all"
                         @click.stop="openCreateLayer(group.uuid)" title="Add Layer">
                   <i class="pi pi-plus text-[10px]" />
                 </button>
@@ -160,32 +160,32 @@
                      class="group/layer flex items-center gap-2 py-1.5 px-3 rounded-l-md
                             transition-colors m-0.5 cursor-pointer"
                      :class="selectedLayer?.uuid === layer.uuid
-                       ? 'bg-emerald-900/40 border-l-2 border-[#22c55e]'
-                       : 'hover:bg-[#232a3a]'"
+                       ? 'bg-[var(--c-accent)]/20 border-l-2 border-[var(--c-accent-solid)]'
+                       : 'hover:bg-[var(--c-raised)]'"
                      @click="selectLayer(layer)">
                   <input type="checkbox"
                          :checked="visibleLayers[layer.uuid] !== false"
                          @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                          @click.stop
-                         class="w-3.5 h-3.5 accent-[#22c55e] cursor-pointer shrink-0" />
+                         class="w-3.5 h-3.5 accent-[var(--c-accent-solid)] cursor-pointer shrink-0" />
                   <i class="pi text-[10px] shrink-0"
                      :class="getGeomIcon(layer.geometry_type)"
                      :style="{ color: getLayerColor(layer.uuid) }" />
-                  <span class="flex-1 text-[12px] text-[#dce2f7] truncate select-none">
+                  <span class="flex-1 text-[12px] text-[var(--c-text)] truncate select-none">
                     {{ layer.display_name || layer.name }}
                   </span>
-                  <span class="text-[10px] text-[#869585] shrink-0">{{ layer.feature_count }}</span>
+                  <span class="text-[10px] text-[var(--c-faint)] shrink-0">{{ layer.feature_count }}</span>
                   <button class="opacity-0 group-hover/layer:opacity-100 p-1 rounded
-                                 text-[#869585] hover:bg-[#2e3545] hover:text-[#dce2f7] transition-all shrink-0"
+                                 text-[var(--c-faint)] hover:bg-[var(--c-hover)] hover:text-[var(--c-text)] transition-all shrink-0"
                           @click.stop="openLayerMenu($event, layer)" title="Options">
                     <i class="pi pi-ellipsis-v text-[11px]" />
                   </button>
                 </div>
 
                 <div v-if="!group.layers?.length"
-                     class="flex items-center gap-2 py-2 px-3 text-[#869585] text-[12px] italic">
+                     class="flex items-center gap-2 py-2 px-3 text-[var(--c-faint)] text-[12px] italic">
                   <span>No layers</span>
-                  <button class="text-[#22c55e] hover:underline"
+                  <button class="text-[var(--c-accent-solid)] hover:underline"
                           @click="openCreateLayer(group.uuid)">+ Add layer</button>
                 </div>
               </div>
@@ -193,42 +193,42 @@
 
             <!-- No groups -->
             <div v-if="!groups.length"
-                 class="flex flex-col items-center justify-center p-8 gap-2 text-[#869585]">
+                 class="flex flex-col items-center justify-center p-8 gap-2 text-[var(--c-faint)]">
               <i class="pi pi-folder text-2xl" />
               <p class="text-[13px]">No layer groups yet</p>
-              <button class="text-[#22c55e] hover:underline text-[12px]"
+              <button class="text-[var(--c-accent-solid)] hover:underline text-[12px]"
                       @click="openCreateGroup">Create group</button>
             </div>
 
             <!-- Ungrouped layers -->
-            <div v-if="ungroupedLayers.length" class="border-t border-[#3d4a3d] py-2 mt-1">
+            <div v-if="ungroupedLayers.length" class="border-t border-[var(--c-border)] py-2 mt-1">
               <div class="flex justify-between items-center px-3 py-1.5
-                          text-[10px] text-[#869585] uppercase tracking-widest">
+                          text-[10px] text-[var(--c-faint)] uppercase tracking-widest">
                 <span>Ungrouped</span>
-                <button class="p-1 hover:text-[#22c55e]" @click="openCreateLayer(null)">
+                <button class="p-1 hover:text-[var(--c-accent-solid)]" @click="openCreateLayer(null)">
                   <i class="pi pi-plus" />
                 </button>
               </div>
               <div v-for="layer in ungroupedLayers" :key="layer.uuid"
                    class="group/layer flex items-center gap-2 py-1.5 px-3 transition-colors
-                          hover:bg-[#232a3a] cursor-pointer"
+                          hover:bg-[var(--c-raised)] cursor-pointer"
                    :class="selectedLayer?.uuid === layer.uuid
-                     ? 'bg-emerald-900/30 border-l-2 border-[#22c55e]' : ''"
+                     ? 'bg-[var(--c-accent)]/15 border-l-2 border-[var(--c-accent-solid)]' : ''"
                    @click="selectLayer(layer)">
                 <input type="checkbox"
                        :checked="visibleLayers[layer.uuid] !== false"
                        @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                        @click.stop
-                       class="w-3.5 h-3.5 accent-[#22c55e] shrink-0" />
+                       class="w-3.5 h-3.5 accent-[var(--c-accent-solid)] shrink-0" />
                 <i class="pi text-[10px] shrink-0"
                    :class="getGeomIcon(layer.geometry_type)"
                    :style="{ color: getLayerColor(layer.uuid) }" />
-                <span class="flex-1 text-[12px] text-[#dce2f7] truncate select-none">
+                <span class="flex-1 text-[12px] text-[var(--c-text)] truncate select-none">
                   {{ layer.display_name || layer.name }}
                 </span>
-                <span class="text-[10px] text-[#869585] shrink-0">{{ layer.feature_count }}</span>
+                <span class="text-[10px] text-[var(--c-faint)] shrink-0">{{ layer.feature_count }}</span>
                 <button class="opacity-0 group-hover/layer:opacity-100 p-1 rounded
-                               text-[#869585] hover:bg-[#2e3545] hover:text-[#dce2f7] transition-all shrink-0"
+                               text-[var(--c-faint)] hover:bg-[var(--c-hover)] hover:text-[var(--c-text)] transition-all shrink-0"
                         @click.stop="openLayerMenu($event, layer)" title="Options">
                   <i class="pi pi-ellipsis-v text-[11px]" />
                 </button>
@@ -237,52 +237,52 @@
           </div>
 
           <!-- Bottom actions -->
-          <div class="flex gap-2 p-3 border-t border-[#3d4a3d]">
+          <div class="flex gap-2 p-3 border-t border-[var(--c-border)]">
             <button @click="openCreateLayer(null)"
                     class="flex-1 flex items-center justify-center gap-2 p-2 rounded-md
-                           border border-[#3d4a3d] bg-[#232a3a] text-[#bccbb9] text-[12px]
-                           hover:bg-[#2e3545] hover:text-[#dce2f7] transition-all">
+                           border border-[var(--c-border)] bg-[var(--c-raised)] text-[var(--c-muted)] text-[12px]
+                           hover:bg-[var(--c-hover)] hover:text-[var(--c-text)] transition-all">
               <i class="pi pi-plus" /> New Layer
             </button>
             <button @click="openUpload(null)"
                     class="flex-1 flex items-center justify-center gap-2 p-2 rounded-md
-                           border border-[#3d4a3d] bg-[#232a3a] text-[#bccbb9] text-[12px]
-                           hover:bg-[#2e3545] hover:text-[#dce2f7] transition-all">
+                           border border-[var(--c-border)] bg-[var(--c-raised)] text-[var(--c-muted)] text-[12px]
+                           hover:bg-[var(--c-hover)] hover:text-[var(--c-text)] transition-all">
               <i class="pi pi-upload" /> Upload
             </button>
           </div>
         </div>
 
         <!-- RIGHT: Detail Panel -->
-        <div class="lg:col-span-8 bg-[#191f2f] border border-[#3d4a3d] rounded-xl
+        <div class="lg:col-span-8 bg-[var(--c-panel)] border border-[var(--c-border)] rounded-xl
                     overflow-hidden flex flex-col min-h-[520px]">
 
           <!-- No layer selected -->
           <div v-if="!selectedLayer"
                class="flex-1 flex flex-col items-center justify-center gap-3 text-center p-8">
-            <div class="w-14 h-14 rounded-2xl bg-[#232a3a] border border-[#3d4a3d]
+            <div class="w-14 h-14 rounded-2xl bg-[var(--c-raised)] border border-[var(--c-border)]
                         flex items-center justify-center">
-              <i class="pi pi-map text-2xl text-[#869585]" />
+              <i class="pi pi-map text-2xl text-[var(--c-faint)]" />
             </div>
-            <p class="text-[#bccbb9] text-sm">Select a layer to view its details</p>
+            <p class="text-[var(--c-muted)] text-sm">Select a layer to view its details</p>
           </div>
 
           <!-- Layer Detail -->
           <template v-else>
             <!-- Detail Header -->
-            <div class="px-5 py-4 border-b border-[#3d4a3d] bg-[#1c2334]
+            <div class="px-5 py-4 border-b border-[var(--c-border)] bg-[var(--c-panel)]
                         flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-emerald-900/30 border border-emerald-700/40
+                <div class="w-10 h-10 rounded-lg bg-[var(--c-accent)]/15 border border-[var(--c-accent)]/30
                             flex items-center justify-center">
-                  <i class="pi text-[#22c55e]"
+                  <i class="pi text-[var(--c-accent-solid)]"
                      :class="getGeomIcon(selectedLayer.geometry_type)" />
                 </div>
                 <div>
-                  <h3 class="text-[15px] font-semibold text-[#dce2f7]">
+                  <h3 class="text-[15px] font-semibold text-[var(--c-text)]">
                     {{ selectedLayer.display_name || selectedLayer.name }}
                   </h3>
-                  <p class="text-[11px] text-[#869585] mt-0.5">
+                  <p class="text-[11px] text-[var(--c-faint)] mt-0.5">
                     {{ selectedLayer.geometry_type }} &nbsp;·&nbsp;
                     {{ selectedLayer.feature_count ?? 0 }} features
                   </p>
@@ -297,12 +297,12 @@
             </div>
 
             <!-- Tabs -->
-            <div class="flex border-b border-[#3d4a3d] bg-[#191f2f] px-4">
+            <div class="flex border-b border-[var(--c-border)] bg-[var(--c-panel)] px-4">
               <button v-for="tab in tabs" :key="tab.key"
                       class="py-3 px-5 text-[12px] font-semibold tracking-wide transition-all border-b-2"
                       :class="activeTab === tab.key
-                        ? 'border-[#22c55e] text-[#22c55e]'
-                        : 'border-transparent text-[#869585] hover:text-[#bccbb9]'"
+                        ? 'border-[var(--c-accent-solid)] text-[var(--c-accent-solid)]'
+                        : 'border-transparent text-[var(--c-faint)] hover:text-[var(--c-muted)]'"
                       @click="activeTab = tab.key">
                 {{ tab.label }}
               </button>
@@ -312,34 +312,34 @@
             <div v-if="activeTab === 'overview'" class="p-5 flex-1 overflow-y-auto space-y-4">
               <div class="grid grid-cols-3 gap-3">
                 <div v-for="stat in overviewStats" :key="stat.label"
-                     class="bg-[#0c1322] border border-[#3d4a3d] rounded-lg p-4 flex flex-col gap-1">
-                  <span class="text-[10px] text-[#869585] uppercase tracking-wider">{{ stat.label }}</span>
-                  <span class="text-[22px] font-bold text-[#dce2f7]">{{ stat.value }}</span>
-                  <span class="text-[10px] text-[#869585]">{{ stat.sub }}</span>
+                     class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg p-4 flex flex-col gap-1">
+                  <span class="text-[10px] text-[var(--c-faint)] uppercase tracking-wider">{{ stat.label }}</span>
+                  <span class="text-[22px] font-bold text-[var(--c-text)]">{{ stat.value }}</span>
+                  <span class="text-[10px] text-[var(--c-faint)]">{{ stat.sub }}</span>
                 </div>
               </div>
-              <div class="bg-[#0c1322] border border-[#3d4a3d] rounded-lg overflow-hidden">
-                <div class="px-4 py-3 border-b border-[#3d4a3d] flex justify-between items-center">
-                  <span class="text-[11px] font-semibold text-[#bccbb9] uppercase tracking-wider">
+              <div class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg overflow-hidden">
+                <div class="px-4 py-3 border-b border-[var(--c-border)] flex justify-between items-center">
+                  <span class="text-[11px] font-semibold text-[var(--c-muted)] uppercase tracking-wider">
                     Layer Info
                   </span>
                 </div>
                 <div class="p-4 grid grid-cols-2 gap-3 text-[13px]">
                   <div>
-                    <span class="text-[10px] text-[#869585] uppercase tracking-wide block mb-1">Table Name</span>
-                    <span class="font-mono text-[#dce2f7]">{{ selectedLayer.name }}</span>
+                    <span class="text-[10px] text-[var(--c-faint)] uppercase tracking-wide block mb-1">Table Name</span>
+                    <span class="font-mono text-[var(--c-text)]">{{ selectedLayer.name }}</span>
                   </div>
                   <div>
-                    <span class="text-[10px] text-[#869585] uppercase tracking-wide block mb-1">Geometry</span>
-                    <span class="text-[#dce2f7]">{{ selectedLayer.geometry_type }}</span>
+                    <span class="text-[10px] text-[var(--c-faint)] uppercase tracking-wide block mb-1">Geometry</span>
+                    <span class="text-[var(--c-text)]">{{ selectedLayer.geometry_type }}</span>
                   </div>
                   <div>
-                    <span class="text-[10px] text-[#869585] uppercase tracking-wide block mb-1">Project</span>
-                    <span class="text-[#dce2f7]">{{ currentProjectName }}</span>
+                    <span class="text-[10px] text-[var(--c-faint)] uppercase tracking-wide block mb-1">Project</span>
+                    <span class="text-[var(--c-text)]">{{ currentProjectName }}</span>
                   </div>
                   <div>
-                    <span class="text-[10px] text-[#869585] uppercase tracking-wide block mb-1">UUID</span>
-                    <span class="font-mono text-[11px] text-[#bccbb9] truncate block">
+                    <span class="text-[10px] text-[var(--c-faint)] uppercase tracking-wide block mb-1">UUID</span>
+                    <span class="font-mono text-[11px] text-[var(--c-muted)] truncate block">
                       {{ selectedLayer.uuid }}
                     </span>
                   </div>
@@ -350,51 +350,51 @@
             <!-- Tab: Attributes -->
             <div v-if="activeTab === 'attributes'" class="p-5 flex-1 overflow-y-auto space-y-4">
               <div class="flex justify-between items-center">
-                <span class="text-[12px] font-semibold text-[#bccbb9]">
+                <span class="text-[12px] font-semibold text-[var(--c-muted)]">
                   Attributes ({{ attributes.length }})
                 </span>
-                <button class="flex items-center gap-1.5 text-[11px] text-[#22c55e]
-                               bg-emerald-900/20 border border-emerald-700/40 px-3 py-1.5
-                               rounded hover:bg-emerald-900/40 transition-colors"
+                <button class="flex items-center gap-1.5 text-[11px] text-[var(--c-accent-solid)]
+                               bg-[var(--c-accent)]/10 border border-[var(--c-accent)]/30 px-3 py-1.5
+                               rounded hover:bg-[var(--c-accent)]/20 transition-colors"
                         @click="showAddAttribute = true">
                   <i class="pi pi-plus text-[10px]" /> Add Attribute
                 </button>
               </div>
 
               <div v-if="loadingAttributes"
-                   class="flex items-center gap-2 py-6 text-[#869585] text-[13px]">
-                <i class="pi pi-spin pi-spinner text-[#22c55e]" />
+                   class="flex items-center gap-2 py-6 text-[var(--c-faint)] text-[13px]">
+                <i class="pi pi-spin pi-spinner text-[var(--c-accent-solid)]" />
                 <span>Loading attributes...</span>
               </div>
 
               <div v-else-if="attributes.length"
-                   class="border border-[#3d4a3d] rounded-lg overflow-x-auto">
+                   class="border border-[var(--c-border)] rounded-lg overflow-x-auto">
                 <table class="w-full text-left">
                   <thead>
-                  <tr class="bg-[#232a3a] border-b border-[#3d4a3d]">
-                    <th class="p-3 text-[10px] font-semibold text-[#869585] uppercase tracking-wider">Name</th>
-                    <th class="p-3 text-[10px] font-semibold text-[#869585] uppercase tracking-wider">Type</th>
-                    <th class="p-3 text-[10px] font-semibold text-[#869585] uppercase tracking-wider">Required</th>
-                    <th class="p-3 text-[10px] font-semibold text-[#869585] uppercase tracking-wider text-right">
+                  <tr class="bg-[var(--c-raised)] border-b border-[var(--c-border)]">
+                    <th class="p-3 text-[10px] font-semibold text-[var(--c-faint)] uppercase tracking-wider">Name</th>
+                    <th class="p-3 text-[10px] font-semibold text-[var(--c-faint)] uppercase tracking-wider">Type</th>
+                    <th class="p-3 text-[10px] font-semibold text-[var(--c-faint)] uppercase tracking-wider">Required</th>
+                    <th class="p-3 text-[10px] font-semibold text-[var(--c-faint)] uppercase tracking-wider text-right">
                       Actions
                     </th>
                   </tr>
                   </thead>
                   <tbody>
                   <tr v-for="attr in attributes" :key="attr.id"
-                      class="border-b border-[#3d4a3d] hover:bg-[#232a3a]/50 transition-colors">
-                    <td class="p-3 font-mono text-[12px] text-[#dce2f7]">{{ attr.name }}</td>
+                      class="border-b border-[var(--c-border)] hover:bg-[var(--c-raised)]/50 transition-colors">
+                    <td class="p-3 font-mono text-[12px] text-[var(--c-text)]">{{ attr.name }}</td>
                     <td class="p-3">
-                        <span class="bg-[#232a3a] text-[#bccbb9] text-[10px] px-2 py-0.5 rounded">
+                        <span class="bg-[var(--c-raised)] text-[var(--c-muted)] text-[10px] px-2 py-0.5 rounded">
                           {{ attr.type }}
                         </span>
                     </td>
                     <td class="p-3">
-                      <i :class="attr.required ? 'pi-check text-[#22c55e]' : 'pi-minus text-[#869585]'"
+                      <i :class="attr.required ? 'pi-check text-[var(--c-accent-solid)]' : 'pi-minus text-[var(--c-faint)]'"
                          class="pi text-[12px]" />
                     </td>
                     <td class="p-3 text-right">
-                      <button class="text-[#869585] hover:text-red-400 transition-colors"
+                      <button class="text-[var(--c-faint)] hover:text-[var(--c-danger-text)] transition-colors"
                               @click="deleteAttr(attr.id)">
                         <i class="pi pi-trash text-[12px]" />
                       </button>
@@ -404,7 +404,7 @@
                 </table>
               </div>
 
-              <div v-else class="flex flex-col items-center justify-center py-12 text-[#869585]">
+              <div v-else class="flex flex-col items-center justify-center py-12 text-[var(--c-faint)]">
                 <i class="pi pi-list text-2xl mb-2" />
                 <p class="text-[13px]">No attributes defined yet</p>
               </div>
@@ -413,23 +413,23 @@
             <!-- Tab: Upload -->
             <div v-if="activeTab === 'upload'"
                  class="p-5 flex-1 flex flex-col items-center justify-center">
-              <div class="w-full max-w-md border-2 border-dashed border-[#3d4a3d] rounded-xl
+              <div class="w-full max-w-md border-2 border-dashed border-[var(--c-border)] rounded-xl
                           p-10 flex flex-col items-center gap-4
-                          hover:border-[#22c55e] hover:bg-emerald-900/5 transition-all cursor-pointer"
+                          hover:border-[var(--c-accent-solid)] hover:bg-[var(--c-accent)]/5 transition-all cursor-pointer"
                    @dragover.prevent @drop.prevent="onFileDrop"
                    @click="$refs.fileInput.click()">
-                <div class="w-14 h-14 rounded-full bg-[#232a3a] flex items-center justify-center">
-                  <i class="pi pi-upload text-2xl text-[#22c55e]" />
+                <div class="w-14 h-14 rounded-full bg-[var(--c-raised)] flex items-center justify-center">
+                  <i class="pi pi-upload text-2xl text-[var(--c-accent-solid)]" />
                 </div>
                 <div class="text-center">
-                  <p class="text-[14px] font-semibold text-[#dce2f7]">
+                  <p class="text-[14px] font-semibold text-[var(--c-text)]">
                     Click to upload or drag and drop
                   </p>
-                  <p class="text-[12px] text-[#869585] mt-1">
+                  <p class="text-[12px] text-[var(--c-faint)] mt-1">
                     GeoJSON, Shapefile (.zip), KML, KMZ, GPX, CSV
                   </p>
                 </div>
-                <span v-if="pendingFile" class="text-[12px] text-[#22c55e] font-medium">
+                <span v-if="pendingFile" class="text-[12px] text-[var(--c-accent-solid)] font-medium">
                   {{ pendingFile.name }}
                 </span>
               </div>
@@ -438,7 +438,7 @@
                      @change="onFileSelected" />
               <Button v-if="pendingFile" label="Upload" icon="pi pi-upload"
                       :loading="uploading"
-                      class="mt-4 !bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+                      class="mt-4 !bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
                       @click="handleUpload" />
             </div>
           </template>
@@ -621,7 +621,7 @@ const menuItems = computed(() => [
   {
     label: 'Delete',
     icon: 'pi pi-trash',
-    class: 'text-red-400',
+    class: 'text-[var(--c-danger-text)]',
     command: () => confirmDelete(),
   },
 ])

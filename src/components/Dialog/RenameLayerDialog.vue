@@ -6,7 +6,7 @@
     <template #footer>
       <Button label="Cancel" text severity="secondary" @click="visible = false" />
       <Button label="Save" icon="pi pi-check" :loading="loading"
-              class="!bg-[#22c55e] !border-[#22c55e] !text-[#003915] font-bold"
+              class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold"
               @click="handleSubmit" />
     </template>
   </Dialog>

@@ -1,5 +1,5 @@
 <template>
-  <div class="h-12 bg-[var(--c-panel)] border-b border-[var(--c-border)] flex items-center justify-between px-3 gap-2 shrink-0 z-[100]">
+  <div class="min-h-12 flex-wrap bg-[var(--c-panel)] border-b border-[var(--c-border)] flex items-center justify-between px-3 gap-2 shrink-0 z-[100]">
 
     <!-- Left: back + project name -->
     <div class="flex items-center gap-1.5 min-w-[180px]">
@@ -15,7 +15,7 @@
     </div>
 
     <!-- Center: tools -->
-    <div class="flex items-center gap-1 flex-1 justify-center">
+    <div class="flex flex-wrap items-center gap-1 flex-1 justify-center">
 
       <!-- Draw -->
       <div class="flex items-center gap-0.5 bg-[var(--c-raised)] rounded-lg p-0.5">
@@ -92,9 +92,9 @@ defineEmits(['go-back', 'set-tool', 'zoom-in', 'zoom-out', 'zoom-extent',
   'set-basemap', 'toggle-layers', 'toggle-analytics'])
 
 const drawTools = [
-  { id: 'pan',          icon: 'pi-hand-paper', label: 'Pan' },
+  { id: 'pan',          icon: 'pi-arrows-alt', label: 'Pan' },
   { id: 'draw-point',   icon: 'pi-map-marker', label: 'Draw Point' },
-  { id: 'draw-polygon', icon: 'pi-vector',     label: 'Draw Polygon' },
+  { id: 'draw-polygon', icon: 'pi-stop',     label: 'Draw Polygon' },
   { id: 'draw-line',    icon: 'pi-minus',      label: 'Draw Line' },
 ]
 </script>

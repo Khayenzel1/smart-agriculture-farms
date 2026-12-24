@@ -23,7 +23,7 @@ export const useLayersStore = defineStore('layers', {
             return state.groups.map(g => ({
                 ...g,
                 layers: state.layers.filter(
-                    l => l.layer_group_id === g.id || l.layergroup_uuid === g.uuid
+                    l => l.layergroup_uuid === g.uuid
                 ),
             }))
         },
@@ -31,7 +31,7 @@ export const useLayersStore = defineStore('layers', {
         ungroupedLayers: (state) => {
             const groupedUuids = state.groups.flatMap(g =>
                 state.layers
-                    .filter(l => l.layer_group_id === g.id || l.layergroup_uuid === g.uuid)
+                    .filter(l => l.layergroup_uuid === g.uuid)
                     .map(l => l.uuid)
             )
             return state.layers.filter(l => !groupedUuids.includes(l.uuid))
@@ -93,7 +93,7 @@ export const useLayersStore = defineStore('layers', {
         async addAttributes(layerUuid, attributes) {
             const res = await addAttributes(layerUuid, { attributes })
             const layer = this.layers.find(l => l.uuid === layerUuid)
-            if (layer) layer.attributes = [...(layer.attributes || []), ...res.data]
+            if (layer) layer.attributes = [...(layer.attributes || []), ...res.data.added]
             return res.data
         },
 

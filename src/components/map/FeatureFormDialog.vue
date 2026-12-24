@@ -39,6 +39,7 @@ import InputNumber from 'primevue/inputnumber'
 import Checkbox    from 'primevue/checkbox'
 import DatePicker  from 'primevue/datepicker'
 import { createFeature, updateFeature } from '@/services/api'
+import { parseDate, toISODate } from '@/utils/analytics'
 
 const props = defineProps({
   layerUuid:  String,
@@ -64,18 +65,13 @@ function buildInitialForm() {
   const existing = props.feature?.properties || {}
   for (const attr of props.attributes) {
     let value = existing[attr.name]
-    if (attr.type === 'date' && value) value = new Date(value)
+    if (attr.type === 'date' && value) value = parseDate(value)
     initial[attr.name] = value ?? null
   }
   return initial
 }
 
 const form = ref(buildInitialForm())
-
-function toISODate(value) {
-  const date = value instanceof Date ? value : new Date(value)
-  return date.toISOString().slice(0, 10)
-}
 
 async function handleSave() {
   const missing = props.attributes.filter(a =>
@@ -89,7 +85,11 @@ async function handleSave() {
   const properties = {}
   for (const attr of props.attributes) {
     let value = form.value[attr.name]
-    if (value === undefined || value === null || value === '') continue
+    if (value === undefined || value === null || value === '') {
+      // On an edit, an emptied field means "clear it", not "leave it alone".
+      if (isEditing.value) properties[attr.name] = null
+      continue
+    }
     if (attr.type === 'date') value = toISODate(value)
     properties[attr.name] = value
   }

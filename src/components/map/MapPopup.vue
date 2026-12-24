@@ -15,7 +15,7 @@
     <div>
       <div v-if="popup.feature?.properties?.crop_type"
            class="flex items-center gap-2 text-[var(--c-muted)] text-xs mb-1.5">
-        <i class="pi pi-leaf text-[var(--c-accent)]" />
+        <i class="pi pi-tag text-[var(--c-accent)]" />
         <span>{{ popup.feature.properties.crop_type }}</span>
       </div>
       <div v-if="popup.feature?.properties?.area_ha"
@@ -28,7 +28,7 @@
         <i class="pi pi-user text-[var(--c-violet)]" />
         <span>{{ popup.feature.properties.owner }}</span>
       </div>
-      <div v-if="popup.ndvi" class="flex items-center gap-2 text-[var(--c-muted)] text-xs mb-1.5">
+      <div v-if="popup.ndvi != null" class="flex items-center gap-2 text-[var(--c-muted)] text-xs mb-1.5">
         <i class="pi pi-sun text-[var(--c-yellow)]" />
         <span>NDVI: {{ typeof popup.ndvi === 'number' ? popup.ndvi.toFixed(3) : popup.ndvi }}</span>
       </div>

@@ -194,13 +194,14 @@ export function useMapLayers(getMap, whenReady) {
         const hits = map.queryRenderedFeatures(point, { layers })
         if (!hits.length) return null
 
-        const feature = hits[0]
-        return {
-            layerUuid:  layerIdToUuid.get(feature.layer.id),
-            gid:        feature.id,
-            properties: feature.properties,
-            geometry:   feature.geometry,
-        }
+        const { id: gid, layer } = hits[0]
+        const layerUuid = layerIdToUuid.get(layer.id)
+        // MapLibre hands back the shape as drawn: clipped to a map tile and
+        // simplified for the zoom. Saving an edit of that would damage the
+        // stored geometry, so return the original feature instead.
+        const original = getLayerFeatures(layerUuid).find(f => f.id === gid)
+        if (!original) return null
+        return { layerUuid, gid, properties: original.properties, geometry: original.geometry }
     }
 
     return {

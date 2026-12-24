@@ -34,7 +34,7 @@ import Checkbox  from 'primevue/checkbox'
 const props = defineProps({ modelValue: Boolean })
 const emit  = defineEmits(['update:modelValue', 'created'])
 
-const attrTypes = ['text', 'number', 'integer', 'float', 'boolean', 'date']
+const attrTypes = ['text', 'integer', 'float', 'boolean', 'date']
 
 const visible = ref(props.modelValue)
 const loading = ref(false)

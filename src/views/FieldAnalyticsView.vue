@@ -103,7 +103,7 @@
           <div v-else-if="lulcHistory.length" class="space-y-1.5 max-h-[180px] overflow-y-auto">
             <div v-for="r in lulcHistory" :key="r.id"
                  class="flex items-center justify-between text-[12px] border-b border-[var(--c-border)] pb-1.5">
-              <span class="text-[var(--c-text)] font-medium capitalize">{{ r.dominant_class }}</span>
+              <span class="text-[var(--c-text)] font-medium capitalize">{{ lulcLabel(r.dominant_class) }}</span>
               <span class="text-[var(--c-faint)]">{{ r.date_start }} → {{ r.date_end }}</span>
               <span class="text-[var(--c-accent)] font-mono">{{ r.confidence_pct?.toFixed(0) }}%</span>
             </div>
@@ -182,7 +182,7 @@
             <Line :data="weatherChartData" :options="lineChartOptions" />
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">
-            {{ weatherError || 'No weather history yet — generate demo data on a feature to set the project location.' }}
+            {{ weatherError || 'No weather history yet.' }}
           </p>
         </section>
 
@@ -204,6 +204,7 @@ import {
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
 import ExportAnalysisButton from '@/components/ExportAnalysisButton.vue'
 import { fmt, section, table } from '@/utils/analysisExport'
+import { ok, lulcLabel } from '@/utils/analytics'
 import {
   getNdviHistory, getNdviTrend,
   getSoilHistory, getSoilProperties,
@@ -276,11 +277,11 @@ async function fetchNdviTrendLive() {
   if (!layerUuid() || gid() == null) return
   ndviTrendLoading.value = true
   try {
-    await getNdviTrend(layerUuid(), gid(), 90)
+    ok(await getNdviTrend(layerUuid(), gid(), 90))
     toast.add({ severity: 'success', summary: 'Fetched latest satellite NDVI', life: 2000 })
     await fetchNdviHistory()
   } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || 'No satellite data available', life: 3000 })
+    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
   } finally { ndviTrendLoading.value = false }
 }
 
@@ -297,9 +298,9 @@ async function fetchSoilPropertiesLive() {
   if (!layerUuid() || gid() == null) return
   soilPropsLoading.value = true
   try {
-    soilProperties.value = (await getSoilProperties(layerUuid(), gid())).data
+    soilProperties.value = ok(await getSoilProperties(layerUuid(), gid()))
   } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || 'Soil data unavailable', life: 3000 })
+    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
   } finally { soilPropsLoading.value = false }
 }
 
@@ -316,9 +317,9 @@ async function fetchLulcStatsLive() {
   if (!layerUuid() || gid() == null) return
   lulcStatsLoading.value = true
   try {
-    lulcStats.value = (await getLulcStatistics(layerUuid(), gid(), 90)).data
+    lulcStats.value = ok(await getLulcStatistics(layerUuid(), gid(), 90))
   } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || 'Land cover data unavailable', life: 3000 })
+    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
   } finally { lulcStatsLoading.value = false }
 }
 
@@ -362,10 +363,10 @@ async function fetchWeatherHistory() {
   weatherLoading.value = true
   weatherError.value = ''
   try {
-    weatherHistory.value = (await getWeatherHistorical(picker.selectedProjectUuid.value, 12)).data
+    weatherHistory.value = ok(await getWeatherHistorical(picker.selectedProjectUuid.value, 12))
   } catch (err) {
     weatherHistory.value = null
-    weatherError.value = err.response?.data?.error || 'Weather data unavailable'
+    weatherError.value = err.response?.data?.error || err.message
   } finally { weatherLoading.value = false }
 }
 
@@ -435,7 +436,7 @@ function buildReport() {
       ]),
       section('Land cover', [], [
         table('Land cover history', ['Dominant class', 'From', 'To', 'Confidence'],
-            lulcHistory.value.map(r => [r.dominant_class, r.date_start, r.date_end,
+            lulcHistory.value.map(r => [lulcLabel(r.dominant_class), r.date_start, r.date_end,
               r.confidence_pct != null ? `${r.confidence_pct.toFixed(0)}%` : null])),
         table('Current breakdown', ['Class', 'Share'],
             (lulcStats.value?.breakdown || []).map(b => [b.label, `${fmt(b.percentage)}%`])),

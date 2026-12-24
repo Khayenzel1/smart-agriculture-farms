@@ -19,6 +19,7 @@ export const clearSession = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('refresh_token')
     localStorage.removeItem('uuid')
+    localStorage.removeItem('user')
 }
 
 // ─── REQUEST INTERCEPTOR ───────────────────────────────────────────────────
@@ -95,7 +96,9 @@ api.interceptors.response.use(
             localStorage.getItem('token')
         ) {
             clearSession()
-            router.replace({ name: 'Login' })
+            // Full load rather than router.replace: the stores still hold the old
+            // session, and the route guard would bounce straight back.
+            window.location.assign('/login')
         }
         return Promise.reject(error)
     }
@@ -136,6 +139,7 @@ export const deleteBasemap = (basemapUuid)     => api.delete(`/basemaps/${basema
 export const getLayers    = (projectUuid) => api.get('/layers', { params: { project_uuid: projectUuid } })
 export const createLayer  = (data)        => api.post('/layers', data)
 export const getLayer     = (layerUuid)   => api.get(`/layers/${layerUuid}`)
+export const updateLayer  = (layerUuid, data) => api.patch(`/layers/${layerUuid}`, data)
 export const deleteLayer  = (layerUuid)   => api.delete(`/layers/${layerUuid}`)
 
 // ─── ATTRIBUTES ────────────────────────────────────────────────────────────

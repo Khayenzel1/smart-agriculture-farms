@@ -50,11 +50,12 @@
                    @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                    class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer shrink-0" />
 
-            <!-- Geom icon + name (non-clickable) -->
+            <!-- Geom icon + name (click to select, e.g. before drawing) -->
             <i class="pi text-[10px] shrink-0"
                :class="getGeomIcon(layer.geometry_type)"
                :style="{ color: getLayerColor(layer.uuid) }" />
-            <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none">
+            <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none cursor-pointer hover:text-[var(--c-text)]"
+                  title="Select this layer" @click="$emit('layer-selected', layer)">
               {{ layer.display_name || layer.name }}
             </span>
             <span class="text-[10px] text-[var(--c-faint)] shrink-0">{{ layer.feature_count }}</span>
@@ -104,7 +105,8 @@
         <i class="pi text-[10px] shrink-0"
            :class="getGeomIcon(layer.geometry_type)"
            :style="{ color: getLayerColor(layer.uuid) }" />
-        <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none">
+        <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none cursor-pointer hover:text-[var(--c-text)]"
+                  title="Select this layer" @click="$emit('layer-selected', layer)">
           {{ layer.display_name || layer.name }}
         </span>
         <span class="text-[10px] text-[var(--c-faint)] shrink-0">{{ layer.feature_count }}</span>
@@ -235,20 +237,22 @@ import Menu      from 'primevue/menu'
 import UploadMappingDialog from '@/components/Dialog/UploadMappingDialog.vue'
 import {
   getLayerGroups, createLayerGroup,
-  getLayers, createLayer, deleteLayer,
+  getLayers, createLayer, updateLayer, deleteLayer,
   uploadFile as uploadLayerFile,
 } from '@/services/api'
 import { getLayerColor } from '@/utils/layerColors'
+import { loadLayerVisibility, saveLayerVisibility } from '@/utils/layerVisibility'
+import { describeApiError } from '@/utils/apiError'
 
 const props = defineProps({ projectUuid: String, activeLayerUuid: String })
-const emit  = defineEmits(['layer-selected', 'layer-toggled', 'open-attribute-table', 'layers-loaded', 'layer-renamed'])
+const emit  = defineEmits(['layer-selected', 'layer-toggled', 'open-attribute-table', 'layers-loaded'])
 
 const toast   = useToast()
 const loading = ref(false)
 const groups  = ref([])
 const ungroupedLayers = ref([])
 const expandedGroups  = ref({})
-const visibleLayers   = ref({})
+const visibleLayers   = ref(loadLayerVisibility())
 const creating  = ref(false)
 const uploading = ref(false)
 
@@ -319,7 +323,7 @@ function openMenu(event, layer) {
 const geomIcons = {
   POINT: 'pi-map-marker', MULTIPOINT: 'pi-map-marker',
   LINESTRING: 'pi-minus', MULTILINESTRING: 'pi-minus',
-  POLYGON: 'pi-vector',   MULTIPOLYGON: 'pi-vector',
+  POLYGON: 'pi-stop',   MULTIPOLYGON: 'pi-stop',
 }
 const getGeomIcon = (type) => geomIcons[type?.toUpperCase()] || 'pi-map'
 
@@ -337,12 +341,14 @@ async function fetchAll() {
     const allLayers = layersRes.data || []
     groups.value    = groupsRes.data || []
     groups.value.forEach(g => {
-      g.layers = allLayers.filter(l => l.layer_group_id === g.id || l.layergroup_uuid === g.uuid)
+      g.layers = allLayers.filter(l => l.layergroup_uuid === g.uuid)
       expandedGroups.value[g.uuid] = true
     })
     const groupedUuids = groups.value.flatMap(g => (g.layers || []).map(l => l.uuid))
     ungroupedLayers.value = allLayers.filter(l => !groupedUuids.includes(l.uuid))
     emit('layers-loaded', allLayers)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Failed to load layers', detail: describeApiError(err), life: 6000 })
   } finally {
     loading.value = false
   }
@@ -356,6 +362,7 @@ function toggleGroup(uuid) {
 
 function toggleLayerVisibility(uuid, visible) {
   visibleLayers.value[uuid] = visible
+  saveLayerVisibility(uuid, visible)
   emit('layer-toggled', { uuid, visible })
 }
 
@@ -400,11 +407,12 @@ async function handleRename() {
   if (!renameValue.value.trim() || !menuLayer.value) return
   creating.value = true
   try {
-    // patch display_name via updateFeature or a dedicated layer update endpoint
-    // emit up so MapView can call the API if needed
-    emit('layer-renamed', { layer: menuLayer.value, name: renameValue.value.trim() })
+    await updateLayer(menuLayer.value.uuid, { display_name: renameValue.value.trim() })
+    toast.add({ severity: 'success', summary: 'Layer renamed', life: 2000 })
     showRenameDialog.value = false
     await fetchAll()
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Rename failed', detail: describeApiError(err), life: 4000 })
   } finally { creating.value = false }
 }
 

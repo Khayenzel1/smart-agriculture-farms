@@ -230,6 +230,7 @@
     <!-- Create / Edit Dialog -->
     <Dialog
         v-model:visible="showCreateDialog"
+        @hide="closeDialog"
         :header="editingProject ? 'Edit Project' : 'New Project'"
         :modal="true"
         :style="{ width: '440px' }"

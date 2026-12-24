@@ -30,6 +30,11 @@
         <i class="pi pi-spin pi-spinner" /> Loading {{ config.title.toLowerCase() }}…
       </div>
 
+      <section v-else-if="loadError" class="rounded-xl border p-8 text-center" style="background:var(--c-panel); border-color:var(--c-border);">
+        <p class="text-[13px]" style="color:var(--c-danger-text);">{{ loadError }}</p>
+        <button class="text-[12px] underline mt-3" style="color:var(--c-muted);" @click="load">Try again</button>
+      </section>
+
       <!-- ── VEGETATION ───────────────────────────────────────── -->
       <template v-else-if="metric === 'vegetation'">
         <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -61,13 +66,16 @@
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
           <h3 class="text-[14px] font-semibold mb-3">Stress hotspots (30d, 5×5)</h3>
-          <div class="grid grid-cols-5 gap-1.5 max-w-sm">
-            <div v-for="(cell, i) in hotspotCells" :key="i" class="aspect-square rounded"
-                 :style="{ background: cell.color, opacity: cell.opacity }" :title="cell.value" />
-          </div>
-          <p class="text-[11px] mt-3" style="color:var(--c-faint);">
-            Greener cells indicate healthier vegetation; red/orange cells flag possible stress within the field.
-          </p>
+          <template v-if="stressCells.length">
+            <div class="grid grid-cols-5 gap-1.5 max-w-sm">
+              <div v-for="(cell, i) in stressCells" :key="i" class="aspect-square rounded"
+                   :style="{ background: cell.color, opacity: cell.opacity }" :title="cell.value" />
+            </div>
+            <p class="text-[11px] mt-3" style="color:var(--c-faint);">
+              Mean NDVI measured in each part of the field. Green is healthy (0.5 and above), amber moderate, red stressed (below 0.3), grey no data.
+            </p>
+          </template>
+          <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No stress grid available for this field.</p>
         </section>
       </template>
 
@@ -76,8 +84,8 @@
         <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Moisture</span>
-            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ soilProfile?.moisture?.surface_pct ?? '—' }}%</span>
-            <span class="block text-[11px]" style="color:var(--c-accent);">{{ soilProfile?.moisture?.status?.label }}</span>
+            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ withUnit(soilProfile?.moisture?.surface_pct, '%') }}</span>
+            <span class="block text-[11px]" style="color:var(--c-accent);">{{ soilProfile?.moisture?.status?.label || soilProfile?.moisture?.error }}</span>
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">pH</span>
@@ -92,7 +100,7 @@
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Texture</span>
             <span class="block text-[16px] font-bold" style="color:var(--c-text);">{{ soilProperties?.texture_class ?? '—' }}</span>
-            <span class="block text-[11px]" style="color:var(--c-faint);">Clay {{ soilProperties?.clay_pct }}% · Sand {{ soilProperties?.sand_pct }}%</span>
+            <span class="block text-[11px]" style="color:var(--c-faint);">Clay {{ withUnit(soilProperties?.clay_pct, '%') }} · Sand {{ withUnit(soilProperties?.sand_pct, '%') }}</span>
           </div>
         </section>
 
@@ -126,13 +134,14 @@
               <span class="material-symbols-outlined text-[18px]" :style="{ color: type.color }">{{ type.icon }}</span>
               <span class="text-[13px] font-semibold capitalize">{{ type.key }}</span>
               <span class="ml-auto text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
-                    :style="riskBadgeStyle(disasterDetail[type.key]?.[type.key + '_risk'])">
-                {{ disasterDetail[type.key]?.[type.key + '_risk'] || 'none' }}
+                    :style="riskBadgeStyle(hazardRisk(disasterScan, type.key))">
+                {{ hazardRisk(disasterScan, type.key) }}
               </span>
             </div>
             <p class="text-[12px] leading-relaxed" style="color:var(--c-muted);">{{ type.help }}</p>
-            <p v-if="disasterDetail[type.key]?.alert_message" class="text-[11px] mt-2" style="color:var(--c-danger-text);">
-              {{ disasterDetail[type.key].alert_message }}
+            <p v-if="disasterScan?.[type.key]" class="text-[11px] mt-2"
+               :style="{ color: disasterScan[type.key].should_alert ? 'var(--c-danger-text)' : 'var(--c-text)' }">
+              {{ disasterScan[type.key].alert_message || disasterScan[type.key].error }}
             </p>
           </div>
         </section>
@@ -169,7 +178,7 @@
           </div>
           <div v-if="yieldData" class="ml-4">
             <span class="text-[24px] font-bold">{{ yieldData.predicted_yield }}</span>
-            <span class="text-[12px] ml-1" style="color:var(--c-faint);">{{ yieldData.unit || 't/ha' }}</span>
+            <span class="text-[12px] ml-1" style="color:var(--c-faint);">{{ yieldData.yield_unit }}</span>
             <span class="text-[11px] ml-2 px-2 py-0.5 rounded-full"
                   :style="yieldData.ground_truth_validated === false
                     ? 'background:color-mix(in srgb, var(--c-yellow) 14%, transparent); color:var(--c-yellow);'
@@ -179,11 +188,12 @@
                 yieldData.ground_truth_validated === false ? ' (modelled)' : '' }}
             </span>
           </div>
+          <p v-else-if="yieldError" class="text-[12px]" style="color:var(--c-danger-text);">{{ yieldError }}</p>
         </section>
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
           <h3 class="text-[14px] font-semibold mb-3">Recorded &amp; predicted yield history</h3>
-          <div v-if="yieldHistory.length" class="h-[200px]">
+          <div v-if="yieldChartData.labels.length" class="h-[200px]">
             <Line :data="yieldChartData" :options="lineOptions" />
           </div>
           <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No yield history yet.</p>
@@ -211,7 +221,7 @@
         <section class="grid grid-cols-2 md:grid-cols-4 gap-3" v-if="weatherCurrent">
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Temp</span>
-            <span class="block text-[22px] font-bold">{{ weatherCurrent.temperature }}°C</span>
+            <span class="block text-[22px] font-bold">{{ weatherCurrent.temperature.current }}°C</span>
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Humidity</span>
@@ -219,13 +229,15 @@
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Wind</span>
-            <span class="block text-[22px] font-bold">{{ weatherCurrent.wind_speed ?? '—' }}</span>
+            <span class="block text-[22px] font-bold">{{ weatherCurrent.wind.speed }} <span class="text-[12px]">{{ weatherCurrent.wind.unit }}</span></span>
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Condition</span>
-            <span class="block text-[16px] font-bold">{{ weatherCurrent.condition ?? '—' }}</span>
+            <span class="block text-[16px] font-bold">{{ weatherCurrent.weather.description }}</span>
           </div>
         </section>
+
+        <p v-if="weatherError" class="text-[12px]" style="color:var(--c-danger-text);">Live weather: {{ weatherError }}</p>
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
           <h3 class="text-[14px] font-semibold mb-3">5-day forecast</h3>
@@ -247,10 +259,10 @@
           <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No historical weather yet.</p>
         </section>
 
-        <section v-if="weatherSummary?.farming_suitability" class="rounded-xl border p-4 flex items-start gap-2.5"
+        <section v-if="plantingAdvice" class="rounded-xl border p-4 flex items-start gap-2.5"
                  style="background:rgba(5,102,217,0.08); border-color:rgba(5,102,217,0.25);">
           <span class="material-symbols-outlined text-[18px] mt-0.5" style="color:var(--c-info);">info</span>
-          <p class="text-[12px] leading-relaxed">{{ weatherSummary.farming_suitability }}</p>
+          <p class="text-[12px] leading-relaxed">{{ plantingAdvice }}</p>
         </section>
       </template>
 
@@ -264,19 +276,21 @@ import { cssVar, tint } from '@/composables/useTheme'
 import { useRoute, useRouter } from 'vue-router'
 import { Line } from 'vue-chartjs'
 import {
-  Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler
+  Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler
 } from 'chart.js'
 import Select from 'primevue/select'
 import {
   getFeature,
   getNdvi, getNdviTrend, getNdviChange, getNdviHotspots, getNdviHistory,
-  getSoilProfile, getSoilProperties, getSoilHistory, getLulcClassify,
-  getDisasterScan, getDrought, getFire, getFlood, getFeatureAlerts, getDisasterAlerts,
+  getSoilProfile, getSoilHistory, getLulcClassify,
+  getDisasterScan, getFeatureAlerts, getDisasterAlerts,
   predictYield, getYieldHistory, getFeatureRecommendation, getRecommendationHistory,
-  getWeatherCurrent, getWeatherForecast, getWeatherSummary, getWeatherHistorical,
+  getWeatherSummary, getWeatherHistorical,
 } from '@/services/api'
+import { ok, lulcClasses as readLulc, hotspotCells, forecastDays, hazardRisk } from '@/utils/analytics'
+import { describeApiError } from '@/utils/apiError'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler)
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler)
 
 const route  = useRoute()
 const router = useRouter()
@@ -288,6 +302,21 @@ const gid         = route.params.gid
 
 const feature = ref(null)
 const loading = ref(true)
+const loadError = ref('')
+
+const withUnit = (v, unit) => (v == null ? '—' : `${v}${unit}`)
+const describe = (err) => (err.isAxiosError ? describeApiError(err) : err.message)
+
+/** Body of a settled request, or `fallback` when it failed or had no data. */
+function settled(result, fallback = null) {
+  return result.status === 'fulfilled' && result.value.data?.success !== false ? result.value.data : fallback
+}
+
+/** The page is about this one request, so its failure is the page's failure. */
+function required(result) {
+  if (result.status === 'rejected') throw result.reason
+  return ok(result.value)
+}
 
 const METRIC_CONFIG = {
   vegetation: {
@@ -342,24 +371,10 @@ const historyChartData = computed(() => {
 const trendBadgeStyle = computed(() => {
   const t = ndviChange.value?.trend
   if (t === 'improving') return 'background:color-mix(in srgb, var(--c-accent) 15%, transparent); color:var(--c-accent);'
-  if (t === 'stable')    return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
+  if (!t || t === 'stable') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
   return 'background:color-mix(in srgb, var(--c-danger-text) 15%, transparent); color:var(--c-danger-text);'
 })
-const hotspotCells = computed(() => {
-  const grid = hotspots.value?.grid || hotspots.value?.cells
-  if (Array.isArray(grid) && grid.length) {
-    return grid.map(c => {
-      const v = c.ndvi ?? c.value ?? 0.5
-      return { value: v?.toFixed?.(2), color: v > 0.6 ? 'var(--c-accent)' : v > 0.4 ? 'var(--c-warn)' : 'var(--c-danger-text)', opacity: 0.6 + v * 0.4 }
-    })
-  }
-  const v = ndvi.value?.ndvi ?? 0.5
-  return Array(25).fill(null).map((_, i) => {
-    const jitter = (Math.sin(i * 137.5) + 1) / 2
-    const val = Math.max(0, Math.min(1, v + (jitter - 0.5) * 0.3))
-    return { value: val.toFixed(2), color: val > 0.6 ? 'var(--c-accent)' : val > 0.4 ? 'var(--c-warn)' : 'var(--c-danger-text)', opacity: 0.6 + val * 0.4 }
-  })
-})
+const stressCells = computed(() => hotspotCells(hotspots.value))
 
 async function loadVegetation() {
   const [ndviRes, trendRes, changeRes, historyRes, hotspotsRes] = await Promise.allSettled([
@@ -369,16 +384,16 @@ async function loadVegetation() {
     getNdviHistory(layerUuid, gid),
     getNdviHotspots(layerUuid, gid, 30, 5),
   ])
-  if (ndviRes.status === 'fulfilled') ndvi.value = ndviRes.value.data
-  if (trendRes.status === 'fulfilled') ndviTrend.value = trendRes.value.data.series || []
-  if (changeRes.status === 'fulfilled') ndviChange.value = changeRes.value.data
-  if (historyRes.status === 'fulfilled') ndviHistory.value = historyRes.value.data.readings || []
-  if (hotspotsRes.status === 'fulfilled') hotspots.value = hotspotsRes.value.data
+  ndviTrend.value   = settled(trendRes)?.series || []
+  ndviChange.value  = settled(changeRes)
+  ndviHistory.value = settled(historyRes)?.readings || []
+  hotspots.value    = settled(hotspotsRes)
+  ndvi.value        = required(ndviRes)
 }
 
 // ── Soil state ─────────────────────────────────────────────────
 const soilProfile    = ref(null)
-const soilProperties = ref(null)
+const soilProperties = computed(() => soilProfile.value?.properties)
 const soilHistory    = ref([])
 const lulcClassify   = ref(null)
 
@@ -392,29 +407,22 @@ const soilChartData = computed(() => {
     ],
   }
 })
-const lulcClasses = computed(() => {
-  if (!lulcClassify.value?.probabilities) return []
-  const colors = { crops: '#4be277', trees: '#22c55e', shrubland: '#facc15', flooded: '#60a5fa', built: '#9ca3af', bare: '#d97706', snow: '#e0e7ff', clouds: '#6b7280', water: '#3b82f6' }
-  return Object.entries(lulcClassify.value.probabilities)
-      .map(([name, pct]) => ({ name: name.charAt(0).toUpperCase() + name.slice(1), pct: Math.round(pct * 100), color: colors[name] || 'var(--c-accent)' }))
-      .sort((a, b) => b.pct - a.pct).slice(0, 6)
-})
+const lulcClasses = computed(() => readLulc(lulcClassify.value))
 
 async function loadSoil() {
-  const [profileRes, propsRes, historyRes, lulcRes] = await Promise.allSettled([
+  // The profile includes the soil properties, so they are not fetched again.
+  const [profileRes, historyRes, lulcRes] = await Promise.allSettled([
     getSoilProfile(layerUuid, gid, 14),
-    getSoilProperties(layerUuid, gid),
     getSoilHistory(layerUuid, gid),
     getLulcClassify(layerUuid, gid, 90),
   ])
-  if (profileRes.status === 'fulfilled') soilProfile.value = profileRes.value.data
-  if (propsRes.status === 'fulfilled') soilProperties.value = propsRes.value.data
-  if (historyRes.status === 'fulfilled') soilHistory.value = historyRes.value.data.readings || []
-  if (lulcRes.status === 'fulfilled') lulcClassify.value = lulcRes.value.data
+  soilHistory.value  = settled(historyRes)?.readings || []
+  lulcClassify.value = settled(lulcRes)
+  soilProfile.value  = required(profileRes)
 }
 
 // ── Disaster state ────────────────────────────────────────────
-const disasterDetail  = ref({ flood: null, drought: null, fire: null })
+const disasterScan    = ref(null)
 const featureAlerts   = ref([])
 const layerAlerts     = ref([])
 const showLayerAlerts = ref(false)
@@ -427,27 +435,20 @@ const disasterTypes = [
 ]
 
 async function loadDisaster() {
-  const [scanRes, droughtRes, fireRes, floodRes, featRes, layerRes] = await Promise.allSettled([
+  // One scan runs all three hazard checks.
+  const [scanRes, featRes, layerRes] = await Promise.allSettled([
     getDisasterScan(layerUuid, gid, 60),
-    getDrought(layerUuid, gid, 60),
-    getFire(layerUuid, gid, 60),
-    getFlood(layerUuid, gid, 60),
     getFeatureAlerts(layerUuid, gid),
     getDisasterAlerts(layerUuid),
   ])
-  const detail = {}
-  if (scanRes.status === 'fulfilled') Object.assign(detail, scanRes.value.data)
-  if (droughtRes.status === 'fulfilled') detail.drought = { ...detail.drought, ...droughtRes.value.data }
-  if (fireRes.status === 'fulfilled') detail.fire = { ...detail.fire, ...fireRes.value.data }
-  if (floodRes.status === 'fulfilled') detail.flood = { ...detail.flood, ...floodRes.value.data }
-  disasterDetail.value = detail
-  if (featRes.status === 'fulfilled') featureAlerts.value = featRes.value.data.alerts || []
-  if (layerRes.status === 'fulfilled') layerAlerts.value = layerRes.value.data.alerts || []
+  featureAlerts.value = settled(featRes)?.alerts || []
+  layerAlerts.value   = settled(layerRes)?.alerts || []
+  disasterScan.value  = required(scanRes)
 }
 
 function severityColor(s) { return { critical: 'var(--c-danger-text)', high: 'var(--c-orange)', medium: 'var(--c-warn)', low: 'var(--c-accent)' }[s] || 'var(--c-muted)' }
 function riskBadgeStyle(risk) {
-  if (!risk || risk === 'none') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
+  if (!risk || risk === 'none' || risk === 'no data') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
   if (risk === 'low')    return 'background:color-mix(in srgb, var(--c-accent) 15%, transparent); color:var(--c-accent);'
   if (risk === 'medium') return 'background:color-mix(in srgb, var(--c-warn) 15%, transparent); color:var(--c-warn);'
   return 'background:color-mix(in srgb, var(--c-danger-text) 15%, transparent); color:var(--c-danger-text);'
@@ -455,32 +456,57 @@ function riskBadgeStyle(risk) {
 
 // ── Yield state ────────────────────────────────────────────────
 const cropTypes   = ['maize', 'tea', 'beans', 'sugarcane']
-const cropType    = ref(feature.value?.properties?.crop_type || 'maize')
+const cropType    = ref('maize')
 const yieldData   = ref(null)
-const yieldHistory = ref([])
+const yieldError  = ref('')
+const yieldHistory = ref({ predictions: [], actuals: [] })
 const recHistory  = ref([])
 
 const yieldChartData = computed(() => {
-  const sorted = [...yieldHistory.value].reverse()
+  const points = [
+    ...yieldHistory.value.predictions.map(p => ({ at: p.predicted_at, predicted: p.predicted_yield })),
+    ...yieldHistory.value.actuals.map(a => ({ at: a.created_at, actual: a.actual_yield })),
+  ].sort((a, b) => a.at.localeCompare(b.at))
+  const series = (label, key, color) => ({
+    label, data: points.map(p => p[key] ?? null), borderColor: cssVar(color), spanGaps: true, tension: 0.4, pointRadius: 3,
+  })
   return {
-    labels: sorted.map(r => r.date?.slice(0, 10) || r.recorded_at?.slice(0, 10)),
-    datasets: [{ label: 'Yield (t/ha)', data: sorted.map(r => r.yield_value ?? r.predicted_yield), borderColor: cssVar('--c-accent'), backgroundColor: cssVar('--c-accent', 0.08), fill: true, tension: 0.4, pointRadius: 2 }],
+    labels: points.map(p => p.at.slice(0, 10)),
+    datasets: [
+      series('Predicted (bags/acre)', 'predicted', '--c-accent'),
+      series('Recorded (bags/acre)', 'actual', '--c-info'),
+    ],
   }
 })
 
+async function loadYieldHistory() {
+  try { yieldHistory.value = (await getYieldHistory(layerUuid, gid)).data } catch { /* the chart shows its empty state */ }
+}
+
 async function refreshYield() {
-  try { yieldData.value = (await predictYield(layerUuid, gid, { crop_type: cropType.value })).data } catch { yieldData.value = null }
+  yieldError.value = ''
+  try {
+    yieldData.value = ok(await predictYield(layerUuid, gid, { crop_type: cropType.value }))
+  } catch (err) {
+    yieldData.value  = null
+    yieldError.value = describe(err)
+  }
+  await loadYieldHistory()
 }
 
 async function loadYield() {
-  const [histRes, recHistRes] = await Promise.allSettled([
-    getYieldHistory(layerUuid, gid),
-    getRecommendationHistory(layerUuid, gid),
+  const crop = String(feature.value?.properties?.crop_type || '').toLowerCase()
+  if (cropTypes.includes(crop)) cropType.value = crop
+
+  await Promise.all([
+    refreshYield(),
+    // Evaluating the field records its recommendations, so read them after.
+    getFeatureRecommendation(layerUuid, gid, { crop_type: cropType.value })
+        .catch(() => { /* history below still loads */ })
+        .then(() => getRecommendationHistory(layerUuid, gid))
+        .then(({ data }) => { recHistory.value = data || [] })
+        .catch(() => { recHistory.value = [] }),
   ])
-  if (histRes.status === 'fulfilled') yieldHistory.value = histRes.value.data || []
-  if (recHistRes.status === 'fulfilled') recHistory.value = recHistRes.value.data || []
-  await refreshYield()
-  try { await getFeatureRecommendation(layerUuid, gid, { crop_type: cropType.value }) } catch { /* optional */ }
 }
 
 function priorityColor(p) { return { critical: 'var(--c-danger-text)', high: 'var(--c-orange)', medium: 'var(--c-warn)', low: 'var(--c-accent)' }[p] || 'var(--c-accent)' }
@@ -488,7 +514,8 @@ function priorityColor(p) { return { critical: 'var(--c-danger-text)', high: 'va
 // ── Weather state ──────────────────────────────────────────────
 const weatherCurrent  = ref(null)
 const weatherForecast = ref([])
-const weatherSummary  = ref(null)
+const weatherError    = ref('')
+const plantingAdvice  = ref('')
 const weatherHistory  = ref(null)
 
 const weatherChartData = computed(() => {
@@ -503,22 +530,17 @@ const weatherChartData = computed(() => {
 })
 
 async function loadWeather() {
-  const [curRes, fcRes, sumRes, histRes] = await Promise.allSettled([
-    getWeatherCurrent(projectUuid),
-    getWeatherForecast(projectUuid),
+  // The summary carries both the current conditions and the forecast.
+  const [sumRes, histRes] = await Promise.allSettled([
     getWeatherSummary(projectUuid),
     getWeatherHistorical(projectUuid, 24),
   ])
-  if (curRes.status === 'fulfilled') weatherCurrent.value = curRes.value.data
-  if (sumRes.status === 'fulfilled') weatherSummary.value = sumRes.value.data
-  if (histRes.status === 'fulfilled') weatherHistory.value = histRes.value.data
-  if (fcRes.status === 'fulfilled') {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    weatherForecast.value = (fcRes.value.data.forecast || []).slice(0, 5).map(d => ({
-      date: d.date, day: days[new Date(d.date).getDay()],
-      temp: Math.round(d.temp_max ?? d.temperature ?? 0), rain: d.precipitation ?? 0,
-    }))
-  }
+  weatherHistory.value = settled(histRes)
+  const { current, forecast } = required(sumRes)
+  weatherCurrent.value  = current?.success === false ? null : current
+  weatherForecast.value = forecastDays(forecast)
+  plantingAdvice.value  = forecast?.planting_window?.message || ''
+  weatherError.value    = current?.error || forecast?.error || ''
 }
 
 // ── Chart options ──────────────────────────────────────────────
@@ -531,18 +553,24 @@ const lineOptions = computed(() => ({
   },
 }))
 
-onMounted(async () => {
-  try { feature.value = (await getFeature(layerUuid, gid)).data } catch { /* best-effort */ }
-
+async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     if (metric === 'vegetation') await loadVegetation()
     else if (metric === 'soil') await loadSoil()
     else if (metric === 'disaster') await loadDisaster()
     else if (metric === 'yield') await loadYield()
     else if (metric === 'weather') await loadWeather()
+  } catch (err) {
+    loadError.value = describe(err)
   } finally {
     loading.value = false
   }
+}
+
+onMounted(async () => {
+  try { feature.value = (await getFeature(layerUuid, gid)).data } catch { /* best-effort: only names the field */ }
+  await load()
 })
 </script>

@@ -41,6 +41,7 @@ import InputNumber from 'primevue/inputnumber'
 import Checkbox    from 'primevue/checkbox'
 import DatePicker  from 'primevue/datepicker'
 import { bulkUpdateFeatures } from '@/services/api'
+import { toISODate } from '@/utils/analytics'
 
 const props = defineProps({
   layerUuid:  String,
@@ -59,11 +60,6 @@ const sortedAttributes = computed(() =>
 
 function isTextType(type)   { return type === 'text' || type === 'string' }
 function isNumberType(type) { return type === 'integer' || type === 'float' }
-
-function toISODate(value) {
-  const date = value instanceof Date ? value : new Date(value)
-  return date.toISOString().slice(0, 10)
-}
 
 async function handleSave() {
   const properties = {}

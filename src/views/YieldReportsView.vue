@@ -97,10 +97,10 @@
             <i class="pi pi-pencil text-[var(--c-info)]" /> Record actual yield
           </h3>
           <div class="grid grid-cols-2 gap-3">
-            <InputNumber v-model="actualForm.actual_yield" placeholder="Bags / acre" class="w-full" size="small" />
+            <InputNumber fluid v-model="actualForm.actual_yield" placeholder="Bags / acre" class="w-full" size="small" />
             <Select v-model="actualForm.crop_type" :options="cropTypes" class="w-full" size="small" />
-            <InputText v-model="actualForm.season" placeholder="Season (e.g. Long Rains)" class="w-full" size="small" />
-            <InputNumber v-model="actualForm.year" placeholder="Year" :use-grouping="false" class="w-full" size="small" />
+            <InputText fluid v-model="actualForm.season" placeholder="Season (e.g. Long Rains)" class="w-full" size="small" />
+            <InputNumber fluid v-model="actualForm.year" placeholder="Year" :use-grouping="false" class="w-full" size="small" />
           </div>
           <Button label="Save record" icon="pi pi-check" size="small" :loading="savingActual"
                   class="!bg-[var(--c-accent-solid)] !border-[var(--c-accent-solid)] !text-[var(--c-on-accent)] font-bold mt-3" @click="handleRecordActual" />
@@ -149,6 +149,7 @@ import Button      from 'primevue/button'
 import InputText   from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
+import { ok } from '@/utils/analytics'
 import {
   getYieldModelInfo, trainYieldModel,
   predictYield, recordActualYield, getYieldHistory,
@@ -214,10 +215,10 @@ async function handlePredict() {
   if (!layerUuid || gid == null) return
   predicting.value = true
   try {
-    prediction.value = (await predictYield(layerUuid, gid, { crop_type: cropType.value })).data
+    prediction.value = ok(await predictYield(layerUuid, gid, { crop_type: cropType.value }))
     await fetchYieldHistory()
   } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || 'Prediction failed', life: 3000 })
+    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
   } finally { predicting.value = false }
 }
 
@@ -229,7 +230,7 @@ async function handleRecordActual() {
   const layerUuid = picker.selectedLayerUuid.value
   const gid = picker.selectedFeature.value?.id
   if (!layerUuid || gid == null) return
-  if (!actualForm.value.actual_yield) {
+  if (actualForm.value.actual_yield == null) {
     toast.add({ severity: 'warn', summary: 'Enter an actual yield value', life: 3000 })
     return
   }

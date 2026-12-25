@@ -59,7 +59,7 @@ touch MapLibre directly.
 **Layer Management (`LayerManagementView.vue`, route `/layers`) and the map's own
 `LayerPanel.vue` are two independent implementations of layer/group/basemap CRUD**
 against the same endpoints — they don't share state or components, just the same
-`services/api.js` wrappers and the same `layerColors.js` util. Keep both in sync
+`services/api.js` wrappers. Keep both in sync
 when changing how layers or basemaps are created/edited/deleted.
 
 **Theme (light / dark).** Light is the default; `<html data-theme="dark">` switches

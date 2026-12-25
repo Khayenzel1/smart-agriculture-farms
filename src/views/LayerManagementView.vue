@@ -168,9 +168,6 @@
                          @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                          @click.stop
                          class="w-3.5 h-3.5 accent-[var(--c-accent-solid)] cursor-pointer shrink-0" />
-                  <i class="pi text-[10px] shrink-0"
-                     :class="getGeomIcon(layer.geometry_type)"
-                     :style="{ color: getLayerColor(layer.uuid) }" />
                   <span class="flex-1 text-[12px] text-[var(--c-text)] truncate select-none">
                     {{ layer.display_name || layer.name }}
                   </span>
@@ -220,9 +217,6 @@
                        @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                        @click.stop
                        class="w-3.5 h-3.5 accent-[var(--c-accent-solid)] shrink-0" />
-                <i class="pi text-[10px] shrink-0"
-                   :class="getGeomIcon(layer.geometry_type)"
-                   :style="{ color: getLayerColor(layer.uuid) }" />
                 <span class="flex-1 text-[12px] text-[var(--c-text)] truncate select-none">
                   {{ layer.display_name || layer.name }}
                 </span>
@@ -275,8 +269,7 @@
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-lg bg-[var(--c-accent)]/15 border border-[var(--c-accent)]/30
                             flex items-center justify-center">
-                  <i class="pi text-[var(--c-accent-solid)]"
-                     :class="getGeomIcon(selectedLayer.geometry_type)" />
+                  <i class="pi pi-map text-[var(--c-accent-solid)]" />
                 </div>
                 <div>
                   <h3 class="text-[15px] font-semibold text-[var(--c-text)]">
@@ -580,13 +573,6 @@ const sections = [
   { key: 'basemaps', label: 'Basemaps' },
 ]
 
-const LAYER_COLORS = ['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899']
-const geomIcons = {
-  POINT: 'pi-map-marker', MULTIPOINT: 'pi-map-marker',
-  LINESTRING: 'pi-minus', MULTILINESTRING: 'pi-minus',
-  POLYGON: 'pi-stop',   MULTIPOLYGON: 'pi-stop',
-}
-
 // ── Computed ───────────────────────────────────────────────────
 const projectOptions = computed(() =>
     projectsStore.projects.map(p => ({ name: p.name, uuid: p.uuid }))
@@ -643,12 +629,6 @@ watch(selectedLayer, async (layer, previous) => {
 })
 
 // ── Helpers ────────────────────────────────────────────────────
-function hashCode(str) {
-  return str.split('').reduce((a, c) => Math.imul(31, a) + c.charCodeAt(0) | 0, 0)
-}
-const getLayerColor = (uuid) => LAYER_COLORS[Math.abs(hashCode(uuid)) % LAYER_COLORS.length]
-const getGeomIcon   = (type) => geomIcons[type?.toUpperCase()] || 'pi-map'
-
 function toggleGroup(uuid) {
   expandedGroups.value[uuid] = !expandedGroups.value[uuid]
 }

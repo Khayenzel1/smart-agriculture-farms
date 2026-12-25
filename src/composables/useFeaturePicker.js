@@ -70,6 +70,7 @@ export function useFeaturePicker() {
 
     return {
         projects: computed(() => projectsStore.projects),
+        loadingProjects: computed(() => projectsStore.loading),
         layers, features, selectedLayer,
         loadingLayers, loadingFeatures,
         selectedProjectUuid, selectedLayerUuid, selectedFeature,

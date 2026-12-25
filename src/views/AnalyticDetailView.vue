@@ -403,7 +403,7 @@ const soilChartData = computed(() => {
     labels: sorted.map(r => r.date?.slice(5)),
     datasets: [
       { label: 'Moisture %', data: sorted.map(r => r.moisture_pct), borderColor: cssVar('--c-blue'), tension: 0.4, pointRadius: 2 },
-      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2 },
+      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2, spanGaps: true },
     ],
   }
 })

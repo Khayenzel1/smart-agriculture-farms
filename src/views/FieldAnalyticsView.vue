@@ -58,14 +58,17 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-chart-line text-[var(--c-accent)]" /> NDVI history
             </h3>
-            <Button label="Refresh from satellite" size="small" text @click="refreshNdvi" :loading="ndviRefreshing" />
+            <div class="flex items-center">
+              <Button label="Get past month" size="small" text @click="fetchNdviMonth" :loading="ndviMonthLoading" />
+              <Button label="Refresh from satellite" size="small" text @click="refreshNdvi" :loading="ndviRefreshing" />
+            </div>
           </div>
           <div v-if="ndviLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="ndviHistory.length" class="h-[180px]">
             <Line :data="ndviChartData" :options="lineChartOptions" />
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">
-            No NDVI history yet. Use Refresh from satellite to record the latest reading.
+            No NDVI history yet. Use Get past month to load the last 30 days.
           </p>
         </section>
 
@@ -75,13 +78,16 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-stop-circle text-[var(--c-info)]" /> Soil history
             </h3>
-            <Button label="Refresh from satellite" size="small" text @click="refreshSoil" :loading="soilRefreshing" />
+            <div class="flex items-center">
+              <Button label="Get past month" size="small" text @click="fetchSoilMonth" :loading="soilMonthLoading" />
+              <Button label="Refresh from satellite" size="small" text @click="refreshSoil" :loading="soilRefreshing" />
+            </div>
           </div>
           <div v-if="soilLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="soilHistory.length" class="h-[180px]">
             <Line :data="soilChartData" :options="lineChartOptions" />
           </div>
-          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No soil history yet. Use Refresh from satellite to record a reading.</p>
+          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No soil history yet. Use Get past month to load the last 30 days of moisture.</p>
 
           <div v-if="soilProperties" class="mt-4 grid grid-cols-2 gap-2 text-[12px]">
             <div class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg p-2.5">
@@ -222,8 +228,8 @@ import { ok, lulcLabel, lulcBreakdownOf } from '@/utils/analytics'
 import { featureLabel } from '@/utils/features'
 import { describeApiError } from '@/utils/apiError'
 import {
-  getNdviHistory, getNdvi,
-  getSoilHistory, getSoilProfile,
+  getNdviHistory, getNdvi, addNdviHistory,
+  getSoilHistory, getSoilProfile, addSoilHistory,
   getLulcHistory, getLulcClassify,
   getFeatureAlerts, getDisasterAlerts, getDisasterScan,
   getRecommendationHistory, getFeatureRecommendation, generateRecommendations,
@@ -250,12 +256,14 @@ function chooseFeature(feature) {
 const ndviHistory = ref([])
 const ndviLoading = ref(false)
 const ndviRefreshing = ref(false)
+const ndviMonthLoading = ref(false)
 
 // ── Soil ──────────────────────────────────────────────────────
 const soilHistory = ref([])
 const soilLoading = ref(false)
 const soilProperties = ref(null)
 const soilRefreshing = ref(false)
+const soilMonthLoading = ref(false)
 
 // ── LULC ──────────────────────────────────────────────────────
 const lulcHistory = ref([])
@@ -325,6 +333,16 @@ async function fetchSoilHistory() {
   } catch (err) { soilHistory.value = []; reportError('Could not load soil history', err) }
   finally { soilLoading.value = false }
 }
+
+function reportMonth({ found, added }, what, none) {
+  if (!found) throw new Error(none)
+  saved(added ? `${added} ${what} added from the past month` : 'The past month is already up to date')
+}
+
+const fetchNdviMonth = () => refreshFromSatellite(ndviMonthLoading, addNdviHistory, fetchNdviHistory,
+    (data) => reportMonth(data, 'NDVI reading(s)', 'No cloud-free satellite pass over this feature in the past month'))
+const fetchSoilMonth = () => refreshFromSatellite(soilMonthLoading, addSoilHistory, fetchSoilHistory,
+    (data) => reportMonth(data, 'day(s) of soil moisture', 'No soil moisture data for this place in the past month'))
 
 const refreshSoil = () => refreshFromSatellite(soilRefreshing, getSoilProfile, fetchSoilHistory, (data) => {
   const { properties, moisture } = data
@@ -530,7 +548,7 @@ const soilChartData = computed(() => {
     labels: sorted.map(r => r.date?.slice(5)),
     datasets: [
       { label: 'Moisture %', data: sorted.map(r => r.moisture_pct), borderColor: cssVar('--c-blue'), tension: 0.4, pointRadius: 2 },
-      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2 },
+      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2, spanGaps: true },
     ],
   }
 })

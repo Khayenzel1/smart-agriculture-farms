@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="text-[11px] text-[var(--c-faint)] mb-2">Latest advice, {{ latestAt.slice(0, 16) }}</p>
+    <p class="text-[11px] text-[var(--c-faint)] mb-2">Latest advice, {{ savedTime(latestAt) }}</p>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
       <AdviceCard v-for="r in latest" :key="r.id" :advice="r" />
     </div>
@@ -18,6 +18,7 @@
 <script setup>
 import { computed } from 'vue'
 import AdviceCard from '@/components/AdviceCard.vue'
+import { savedTime } from '@/utils/time'
 
 // Saved recommendations for one feature, newest first, at least one.
 const props = defineProps({ history: { type: Array, required: true } })

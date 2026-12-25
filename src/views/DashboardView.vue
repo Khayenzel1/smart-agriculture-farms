@@ -376,6 +376,8 @@ import {
   updateMemberRole, removeProjectMember,
 } from '@/services/api'
 import { describeApiError } from '@/utils/apiError'
+import { parseDate } from '@/utils/analytics'
+import { savedDate } from '@/utils/time'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
@@ -492,7 +494,7 @@ function getProjectColor(uuid) {
 
 function formatDate(dateStr) {
   if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('en-KE', {
+  return parseDate(savedDate(dateStr)).toLocaleDateString('en-KE', {
     day: 'numeric', month: 'short', year: 'numeric',
   })
 }

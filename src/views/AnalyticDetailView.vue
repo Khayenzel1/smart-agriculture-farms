@@ -162,7 +162,7 @@
                       :style="{ background: tint(severityColor(a.severity)), color: severityColor(a.severity) }">{{ a.severity }}</span>
               </div>
               <p class="text-[11px] mt-0.5" style="color:var(--c-muted);">{{ a.description || a.title }}</p>
-              <span class="text-[10px]" style="color:var(--c-faint);">{{ a.detected_at }}</span>
+              <span class="text-[10px]" style="color:var(--c-faint);">{{ savedTime(a.detected_at) }}</span>
             </div>
           </div>
           <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No alerts recorded.</p>
@@ -280,6 +280,7 @@ import {
 } from '@/services/api'
 import { ok, lulcClasses as readLulc, hotspotCells, forecastDays, hazardRisk, yieldUnit } from '@/utils/analytics'
 import { describeApiError } from '@/utils/apiError'
+import { savedDate, savedTime } from '@/utils/time'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler)
 
@@ -312,7 +313,7 @@ function required(result) {
 const METRIC_CONFIG = {
   vegetation: {
     title: 'Vegetation Health', icon: 'monitoring', color: 'var(--c-accent)',
-    explanation: 'Satellite vegetation indices (NDVI, SAVI, NDWI, LAI) derived from Sentinel-2 imagery describe how healthy, dense, and water-stressed the crop canopy is across this field, tracked over time to catch stress before it is visible on the ground.',
+    explanation: 'Satellite vegetation indices (NDVI, SAVI, NDWI, LAI) derived from Sentinel-2 imagery describe how healthy and dense the crop canopy is across this field, and where there is open water, tracked over time to catch stress before it is visible on the ground.',
   },
   soil: {
     title: 'Soil & Land Cover', icon: 'opacity', color: 'var(--c-blue)',
@@ -347,7 +348,7 @@ const hotspots    = ref(null)
 const vegIndices = [
   { key: 'ndvi', label: 'NDVI', color: 'var(--c-accent)', help: 'Overall vegetation greenness/health' },
   { key: 'savi', label: 'SAVI', color: 'var(--c-yellow)', help: 'Vegetation index adjusted for exposed soil' },
-  { key: 'ndwi', label: 'NDWI', color: 'var(--c-blue)', help: 'Canopy water content' },
+  { key: 'ndwi', label: 'NDWI', color: 'var(--c-blue)', help: 'Open water on the surface; well below 0 over crops' },
   { key: 'lai',  label: 'LAI',  color: 'var(--c-violet)', help: 'Leaf area index: canopy density' },
 ]
 
@@ -465,7 +466,7 @@ const yieldChartData = computed(() => {
     label, data: points.map(p => p[key] ?? null), borderColor: cssVar(color), spanGaps: true, tension: 0.4, pointRadius: 3,
   })
   return {
-    labels: points.map(p => p.at.slice(0, 10)),
+    labels: points.map(p => savedDate(p.at)),
     datasets: [
       series(`Predicted (${unit})`, 'predicted', '--c-accent'),
       series(`Recorded (${unit})`, 'actual', '--c-info'),

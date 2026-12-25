@@ -46,15 +46,13 @@
               <label class="text-[11px] font-medium tracking-[0.05em] uppercase text-[var(--c-muted)]">
                 Password
               </label>
-              <a href="#" class="text-[var(--c-accent)] text-[11px] font-medium hover:underline">
-                Forgot?
-              </a>
             </div>
             <Password
                 v-model="form.password"
                 placeholder="••••••••"
                 :feedback="false"
                 toggleMask
+                fluid
                 :disabled="loading"
                 class="w-full"
                 :pt="{
@@ -68,16 +66,6 @@
                 <i class="pi pi-lock text-[var(--c-muted)] text-sm" />
               </template>
             </Password>
-          </div>
-
-          <!-- Remember me -->
-          <div class="flex items-center gap-2 -mt-2">
-            <Checkbox v-model="rememberMe" :binary="true" inputId="remember"
-                      :pt="{ box: { class: '!bg-[var(--c-field)] !border-[var(--c-border)]' } }"
-            />
-            <label for="remember" class="text-sm text-[var(--c-muted)] cursor-pointer select-none">
-              Remember device for 30 days
-            </label>
           </div>
 
           <!-- Submit -->
@@ -111,21 +99,6 @@
         </div>
       </div>
 
-      <!-- Footer links -->
-      <div class="mt-8 flex justify-center gap-6">
-        <a href="#"
-           class="text-[var(--c-muted)] text-[11px] tracking-wide hover:text-[var(--c-text)] transition-colors flex items-center gap-1">
-          <i class="pi pi-question-circle text-xs" /> Support
-        </a>
-        <a href="#"
-           class="text-[var(--c-muted)] text-[11px] tracking-wide hover:text-[var(--c-text)] transition-colors flex items-center gap-1">
-          <i class="pi pi-shield text-xs" /> Privacy
-        </a>
-        <a href="#"
-           class="text-[var(--c-muted)] text-[11px] tracking-wide hover:text-[var(--c-text)] transition-colors flex items-center gap-1">
-          <i class="pi pi-globe text-xs" /> EN
-        </a>
-      </div>
     </main>
 
     <!-- Coordinate watermark (bottom-left, like the stitch) -->
@@ -150,14 +123,12 @@ import { useAuthStore } from '@/stores/auth'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
-import Checkbox from 'primevue/checkbox'
 
 const router    = useRouter()
 const toast     = useToast()
 const authStore = useAuthStore()
 
 const loading    = ref(false)
-const rememberMe = ref(false)
 const form = ref({ email: '', password: '' })
 
 async function handleLogin() {

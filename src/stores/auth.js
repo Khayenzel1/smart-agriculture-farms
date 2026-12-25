@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { login as loginApi, register as registerApi } from '@/services/api'
+import { useProjectsStore } from '@/stores/projects'
 
 export const useAuthStore = defineStore('auth', {
     state: () => ({
@@ -47,6 +48,8 @@ export const useAuthStore = defineStore('auth', {
             this.token = null
             this.uuid  = null
             this.user  = null
+            // The next person to sign in must not see this account's projects.
+            useProjectsStore().projects = []
             localStorage.removeItem('token')
             localStorage.removeItem('refresh_token')
             localStorage.removeItem('uuid')

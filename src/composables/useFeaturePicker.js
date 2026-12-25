@@ -1,6 +1,8 @@
 import { ref, computed, watch } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import { useProjectsStore } from '@/stores/projects'
 import { getLayers, getFeatures } from '@/services/api'
+import { describeApiError } from '@/utils/apiError'
 
 /**
  * Shared "pick a project -> pick a layer -> pick a feature" cascade used by
@@ -9,7 +11,13 @@ import { getLayers, getFeatures } from '@/services/api'
  */
 export function useFeaturePicker() {
     const projectsStore = useProjectsStore()
-    if (!projectsStore.projects.length) projectsStore.fetchProjects()
+    const toast = useToast()
+    const report = (summary) => (err) =>
+        toast.add({ severity: 'error', summary, detail: describeApiError(err), life: 6000 })
+
+    if (!projectsStore.projects.length) {
+        projectsStore.fetchProjects().catch(report('Could not load projects'))
+    }
 
     const selectedProjectUuid = ref(null)
     const selectedLayerUuid   = ref(null)
@@ -28,7 +36,10 @@ export function useFeaturePicker() {
         if (!uuid) return
         loadingLayers.value = true
         try {
-            layers.value = (await getLayers(uuid)).data || []
+            const list = (await getLayers(uuid)).data || []
+            if (selectedProjectUuid.value === uuid) layers.value = list
+        } catch (err) {
+            report('Could not load layers')(err)
         } finally {
             loadingLayers.value = false
         }
@@ -41,7 +52,9 @@ export function useFeaturePicker() {
         loadingFeatures.value = true
         try {
             const res = await getFeatures(uuid, { page_size: 1000 })
-            features.value = res.data?.features || []
+            if (selectedLayerUuid.value === uuid) features.value = res.data?.features || []
+        } catch (err) {
+            report('Could not load features')(err)
         } finally {
             loadingFeatures.value = false
         }

@@ -110,7 +110,9 @@ export function useMap(mapContainer) {
                 maxzoom: bm.max_zoom || 19,
                 attribution: bm.attribution || '',
             })
-            map.addLayer({ id, type: 'raster', source: id, layout: { visibility: 'none' } })
+            // Below the data layers, which may already have been drawn.
+            const firstDataLayer = map.getStyle().layers.find(l => !basemapLayerIds.includes(l.id))?.id
+            map.addLayer({ id, type: 'raster', source: id, layout: { visibility: 'none' } }, firstDataLayer)
             basemapLayerIds.push(id)
         })
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-[calc(100vh-64px)] bg-[var(--c-inset)] overflow-hidden">
+  <div class="relative flex flex-col h-[calc(100vh-64px)] bg-[var(--c-inset)] overflow-hidden">
 
     <MapToolbar
         :project-name="projectName"
@@ -26,7 +26,7 @@
                   leave-active-class="transition-all duration-250 ease"
                   enter-from-class="-translate-x-full"
                   leave-to-class="-translate-x-full">
-        <div v-if="showLayerPanel"
+        <div v-show="showLayerPanel"
              class="w-[280px] min-w-[280px] bg-[var(--c-panel)] border-r border-[var(--c-border)] overflow-y-auto z-10">
           <LayerPanel
               ref="layerPanelRef"
@@ -69,9 +69,10 @@
                   enter-from-class="translate-x-full"
                   leave-to-class="translate-x-full">
         <div v-if="showAnalyticsPanel && selectedFeature"
-             class="w-[400px] min-w-[400px] bg-[var(--c-panel)] border-l border-[var(--c-border)] z-10 flex flex-col">
+             class="absolute inset-0 md:static md:w-[400px] md:min-w-[400px] bg-[var(--c-panel)] border-l border-[var(--c-border)] z-20 flex flex-col">
           <AnalyticsPanel
-              :layer-uuid="activeLayerUuid"
+              :key="`${selectedFeature.layerUuid}-${selectedFeature.id}`"
+              :layer-uuid="selectedFeature.layerUuid"
               :project-uuid="projectUuid"
               :feature="selectedFeature"
               @close="showAnalyticsPanel = false"
@@ -88,6 +89,7 @@
       <div v-if="showAttributeTable && activeLayerUuid"
            class="absolute bottom-0 left-0 right-0 h-[220px] bg-[var(--c-panel)] border-t border-[var(--c-border)] z-50">
         <AttributeTable
+            :key="activeLayerUuid"
             :layer-uuid="activeLayerUuid"
             :features="layerFeatures"
             :selected-gid="selectedFeature?.id"
@@ -140,6 +142,7 @@ import bbox from '@turf/bbox'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import { describeApiError } from '@/utils/apiError'
+import { loadLayerVisibility } from '@/utils/layerVisibility'
 
 import { useMap }       from '@/composables/map/useMap'
 import { useMapLayers } from '@/composables/map/useMapLayers'
@@ -153,7 +156,7 @@ import AttributeTable         from '@/components/map/AttributeTable.vue'
 import FeatureFormDialog      from '@/components/map/FeatureFormDialog.vue'
 import BulkEditFeaturesDialog from '@/components/map/BulkEditFeaturesDialog.vue'
 
-import { getAttributes, getNdvi, deleteFeature, bulkDeleteFeatures } from '@/services/api'
+import { getProjects, getAttributes, getNdvi, deleteFeature, bulkDeleteFeatures } from '@/services/api'
 
 const route  = useRoute()
 const router = useRouter()
@@ -166,7 +169,8 @@ const mapContainer  = ref(null)
 const layerPanelRef = ref(null)
 
 // ── UI state ──────────────────────────────────────────────────
-const showLayerPanel     = ref(true)
+// On a phone the panel would cover the map, so it starts closed there.
+const showLayerPanel     = ref(window.innerWidth >= 768)
 const showAnalyticsPanel = ref(false)
 const showAttributeTable = ref(false)
 
@@ -207,12 +211,28 @@ onMounted(async () => {
   const map = initMap()
   map.on('click', onMapClick)
   map.on('mousemove', onMapMouseMove)
-  basemapsList.value = await loadProjectBasemaps(projectUuid)
+
+  getProjects()
+      .then(({ data }) => { projectName.value = data.find(p => p.uuid === projectUuid)?.name || 'Map' })
+      .catch(() => { /* the title is cosmetic */ })
+
+  try {
+    basemapsList.value = await loadProjectBasemaps(projectUuid)
+  } catch (err) {
+    reportError('Could not load basemaps', err)
+  }
 })
 
 onUnmounted(destroyMap)
 
+function reportError(summary, err) {
+  console.error(summary, err)
+  toast.add({ severity: 'error', summary, detail: describeApiError(err), life: 6000 })
+}
+
 // ── Layers ────────────────────────────────────────────────────
+let hasFitted = false
+
 async function onLayersLoaded(layers) {
   const incomingUuids = new Set(layers.map(l => l.uuid))
   getRegisteredUuids().forEach(uuid => { if (!incomingUuids.has(uuid)) removeLayer(uuid) })
@@ -240,8 +260,15 @@ async function onLayersLoaded(layers) {
     }
   })
 
+  Object.keys(loadLayerVisibility()).forEach(uuid => setLayerVisibility(uuid, false))
+
+  // Only on arrival: refreshing after an edit must not move the map away from it.
+  if (hasFitted) return
   const box = getAllBbox()
-  if (box) fitBounds(box)
+  if (box) {
+    fitBounds(box)
+    hasFitted = true
+  }
 }
 
 const layerLabel = (layer) => layer?.display_name || layer?.name || 'Layer'
@@ -250,8 +277,16 @@ function onLayerToggled({ uuid, visible }) {
   setLayerVisibility(uuid, visible)
 }
 
+// The attribute table and analytics panel follow the active layer; leaving the
+// old layer's rows in them would edit or delete the wrong features.
+function activateLayer(layerUuid) {
+  if (selectedFeature.value?.layerUuid !== layerUuid) selectedFeature.value = null
+  activeLayerUuid.value = layerUuid
+  layerFeatures.value   = getLayerFeatures(layerUuid)
+}
+
 async function onLayerSelected(layer) {
-  activeLayerUuid.value = layer.uuid
+  activateLayer(layer.uuid)
 
   // Zoom first: it doesn't depend on the attribute schema loading.
   const box = getLayerBbox(layer.uuid)
@@ -276,10 +311,14 @@ async function onLayerSelected(layer) {
 }
 
 async function onOpenAttributeTable(layer) {
-  activeLayerUuid.value       = layer.uuid
-  activeLayerAttributes.value = (await getAttributes(layer.uuid)).data || []
-  layerFeatures.value          = getLayerFeatures(layer.uuid)
-  showAttributeTable.value    = true
+  activateLayer(layer.uuid)
+  showAttributeTable.value = true
+  try {
+    activeLayerAttributes.value = (await getAttributes(layer.uuid)).data || []
+  } catch (err) {
+    activeLayerAttributes.value = []
+    reportError('Could not load layer attributes', err)
+  }
 }
 
 function zoomToActiveExtent() {
@@ -288,7 +327,11 @@ function zoomToActiveExtent() {
 }
 
 async function refreshAfterMutation(layerUuid) {
-  await refreshLayer(layerUuid)
+  try {
+    await refreshLayer(layerUuid)
+  } catch (err) {
+    reportError('Saved, but the map could not be refreshed', err)
+  }
   await layerPanelRef.value?.refresh()
   if (showAttributeTable.value && activeLayerUuid.value === layerUuid) {
     layerFeatures.value = getLayerFeatures(layerUuid)
@@ -350,7 +393,10 @@ async function handleSaveEdit() {
   savingEdit.value = true
   try {
     const layerUuid = await saveEdit()
+    clearHighlight()
     if (layerUuid) await refreshAfterMutation(layerUuid)
+  } catch (err) {
+    reportError('Could not save the new shape', err)
   } finally {
     savingEdit.value = false
   }
@@ -358,8 +404,12 @@ async function handleSaveEdit() {
 
 async function onEditAttributes(feature) {
   popup.value.visible = false
-  editingAttributesSchema.value = (await getAttributes(feature.layerUuid)).data || []
-  editingAttributesFeature.value = feature
+  try {
+    editingAttributesSchema.value = (await getAttributes(feature.layerUuid)).data || []
+    editingAttributesFeature.value = feature
+  } catch (err) {
+    reportError('Could not load layer attributes', err)
+  }
 }
 
 async function onAttributesSaved() {
@@ -374,9 +424,12 @@ async function onDeleteFeature(feature) {
     await deleteFeature(feature.layerUuid, feature.id)
     popup.value.visible = false
     clearHighlight()
+    if (selectedFeature.value?.layerUuid === feature.layerUuid && selectedFeature.value.id === feature.id) {
+      selectedFeature.value = null
+    }
     await refreshAfterMutation(feature.layerUuid)
   } catch (err) {
-    console.error('Delete failed', err)
+    reportError('Could not delete the feature', err)
   }
 }
 
@@ -393,15 +446,17 @@ async function onBulkEditSaved() {
 async function onBulkDelete(gids) {
   try {
     await bulkDeleteFeatures(activeLayerUuid.value, gids)
+    clearHighlight()
+    if (gids.includes(selectedFeature.value?.id)) selectedFeature.value = null
     await refreshAfterMutation(activeLayerUuid.value)
   } catch (err) {
-    console.error('Bulk delete failed', err)
+    reportError('Could not delete the selected features', err)
   }
 }
 
 // ── Attribute table ───────────────────────────────────────────
 function onTableFeatureSelected(feature) {
-  selectedFeature.value = feature
+  selectedFeature.value = { ...feature, layerUuid: activeLayerUuid.value }
   setHighlight({ type: 'Feature', geometry: feature.geometry, properties: {} })
   fitBounds(bbox(feature), { maxZoom: 16, duration: 600 })
 }

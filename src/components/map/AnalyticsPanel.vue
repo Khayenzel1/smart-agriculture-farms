@@ -48,7 +48,7 @@
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[9px] font-bold uppercase tracking-wider mb-1" style="color:var(--c-muted);">Temp</span>
             <span class="block text-[15px] font-bold" style="color:var(--c-text);">
-              {{ weatherSummary?.current?.temperature ?? (weatherLoading ? '…' : '—') }}{{ weatherSummary ? '°C' : '' }}
+              {{ currentTemp != null ? `${currentTemp}°C` : (weatherLoading ? '…' : '—') }}
             </span>
           </div>
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
@@ -114,8 +114,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-2" style="color:var(--c-muted);">Stress hotspots</span>
-              <div class="grid grid-cols-3 gap-1">
-                <div v-for="(cell, i) in hotspotCells" :key="i"
+              <p v-if="!stressCells.length" class="text-[11px]" style="color:var(--c-faint);">
+                {{ recsLoading ? 'Checking…' : 'No stress grid available' }}
+              </p>
+              <div v-else class="grid grid-cols-3 gap-1">
+                <div v-for="(cell, i) in stressCells" :key="i" :title="cell.value"
                      class="h-6 rounded-sm"
                      :style="{ background: cell.color, opacity: cell.opacity }"></div>
               </div>
@@ -160,19 +163,19 @@
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Moisture</span>
               <div class="flex items-end gap-2">
-                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ soilData.moisture?.surface_pct }}%</span>
-                <span class="text-[10px] mb-1" style="color:var(--c-accent);">{{ soilData.moisture?.status?.label }}</span>
+                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ withUnit(soilData.moisture?.surface_pct, '%') }}</span>
+                <span class="text-[10px] mb-1" style="color:var(--c-accent);">{{ soilData.moisture?.status?.label || soilData.moisture?.error }}</span>
               </div>
               <div class="w-full h-1.5 rounded-full mt-2 overflow-hidden" style="background:var(--c-hover);">
                 <div class="h-full rounded-full transition-all duration-500"
-                     :style="{ width: soilData.moisture?.surface_pct + '%', background: 'var(--c-accent)' }"></div>
+                     :style="{ width: (soilData.moisture?.surface_pct ?? 0) + '%', background: 'var(--c-accent)' }"></div>
               </div>
             </div>
             <!-- pH -->
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">pH</span>
               <div class="flex items-end gap-2">
-                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.ph_estimate }}</span>
+                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.ph_estimate ?? '—' }}</span>
                 <span class="text-[10px] mb-1" :style="{ color: soilData.properties?.ph_status?.color }">
                   {{ soilData.properties?.ph_status?.label }}
                 </span>
@@ -184,16 +187,16 @@
           <div class="grid grid-cols-2 gap-2">
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Organic carbon</span>
-              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.organic_carbon }} g/kg</span>
+              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ withUnit(soilData.properties?.organic_carbon, ' g/kg') }}</span>
               <span class="block text-[10px] mt-0.5" :style="{ color: soilData.properties?.oc_status?.color }">
                 {{ soilData.properties?.oc_status?.label }}
               </span>
             </div>
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Texture</span>
-              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.texture_class }}</span>
+              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.texture_class ?? '—' }}</span>
               <span class="block text-[10px] mt-0.5" style="color:var(--c-faint);">
-                Clay {{ soilData.properties?.clay_pct }}% · Sand {{ soilData.properties?.sand_pct }}%
+                Clay {{ withUnit(soilData.properties?.clay_pct, '%') }} · Sand {{ withUnit(soilData.properties?.sand_pct, '%') }}
               </span>
             </div>
           </div>
@@ -204,7 +207,7 @@
               <span class="text-[10px] uppercase tracking-wider font-semibold" style="color:var(--c-muted);">LULC class</span>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
                     style="background:color-mix(in srgb, var(--c-accent) 12%, transparent); color:var(--c-accent);">
-                {{ lulcData.dominant_class }}
+                {{ lulcLabel(lulcData.dominant_class) }}
               </span>
             </div>
             <div class="space-y-1.5">
@@ -252,11 +255,11 @@
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
                     :style="riskBadgeStyle(getRisk(type.key))">
-                {{ getRisk(type.key) || 'none' }}
+                {{ getRisk(type.key) }}
               </span>
             </div>
             <p class="text-[11px] leading-relaxed" style="color:var(--c-muted);">
-              {{ disasterData[type.key]?.alert_message || '—' }}
+              {{ disasterData[type.key]?.alert_message || disasterData[type.key]?.error || '—' }}
             </p>
           </div>
         </div>
@@ -309,7 +312,7 @@
                 <p class="text-[11px]" style="color:var(--c-muted);">Farm health score</p>
                 <div v-if="yieldData" class="mt-1">
                   <span class="text-[15px] font-bold" style="color:var(--c-text);">{{ yieldData.predicted_yield }}</span>
-                  <span class="text-[11px] ml-1" style="color:var(--c-faint);">{{ yieldData.unit || 't/ha' }}</span>
+                  <span class="text-[11px] ml-1" style="color:var(--c-faint);">{{ yieldData.yield_unit }}</span>
                   <span class="text-[10px] ml-1.5 px-1.5 py-0.5 rounded-full"
                         :style="yieldData.ground_truth_validated === false
                           ? 'background:color-mix(in srgb, var(--c-yellow) 14%, transparent); color:var(--c-yellow);'
@@ -326,8 +329,10 @@
             <div v-if="!yieldData" class="flex gap-2 mb-3">
               <Select v-model="selectedCropType" :options="cropTypes" placeholder="Crop type"
                       class="flex-1 text-[12px]" size="small" />
-              <Button label="Predict yield" icon="pi pi-chart-line" size="small" outlined @click="fetchYield" />
+              <Button label="Predict yield" icon="pi pi-chart-line" size="small" outlined :loading="yieldLoading" @click="fetchYield" />
             </div>
+
+            <p v-if="yieldError || recsError" class="text-[11px] mb-3" style="color:var(--c-danger-text);">{{ yieldError || recsError }}</p>
 
             <!-- Recommendations -->
             <div class="space-y-2">
@@ -347,7 +352,7 @@
           </div>
 
           <div v-else class="flex flex-col items-center gap-2 py-4">
-            <p v-if="recsError" class="text-[11px] text-center max-w-[260px]" style="color:var(--c-danger-text);">{{ recsError }}</p>
+            <p v-if="recsError || yieldError" class="text-[11px] text-center max-w-[260px]" style="color:var(--c-danger-text);">{{ recsError || yieldError }}</p>
             <div class="flex gap-2">
               <Select v-model="selectedCropType" :options="cropTypes" placeholder="Crop type"
                       class="text-[12px]" size="small" />
@@ -389,16 +394,17 @@
           </div>
 
           <!-- Suitability note -->
-          <div v-if="weatherSummary?.farming_suitability" class="flex items-start gap-2.5 rounded-lg p-3 border"
+          <div v-if="plantingAdvice" class="flex items-start gap-2.5 rounded-lg p-3 border"
                style="background:rgba(5,102,217,0.08); border-color:rgba(5,102,217,0.25);">
             <span class="material-symbols-outlined text-[16px] mt-0.5" style="color:var(--c-info);">info</span>
             <p class="text-[11px] leading-relaxed" style="color:var(--c-text);">
-              {{ weatherSummary.farming_suitability }}
+              {{ plantingAdvice }}
             </p>
           </div>
         </div>
 
-        <div v-else class="flex justify-center py-6">
+        <div v-else class="flex flex-col items-center gap-2 py-6">
+          <p v-if="weatherError" class="text-[11px] text-center max-w-[260px]" style="color:var(--c-danger-text);">{{ weatherError }}</p>
           <Button label="Load weather" icon="pi pi-cloud" size="small" outlined @click="fetchWeather" />
         </div>
       </section>
@@ -411,7 +417,7 @@
     <div class="shrink-0 flex gap-2 p-3 border-t" style="border-color:var(--c-border); background:var(--c-inset);">
       <ExportAnalysisButton :build-report="buildReport" class="flex-1"
               style="background:var(--c-accent-solid); color:var(--c-on-accent); border:none; font-weight:600;" />
-      <Button icon="pi pi-share-alt" outlined style="border-color:var(--c-border); color:var(--c-muted); width:44px;" />
+      <Button icon="pi pi-share-alt" outlined title="Copy link to this analysis" @click="copyLink" style="border-color:var(--c-border); color:var(--c-muted); width:44px;" />
     </div>
 
   </div>
@@ -421,6 +427,7 @@
 import { ref, computed, watch } from 'vue'
 import { cssVar } from '@/composables/useTheme'
 import { useRouter } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
 import { Line } from 'vue-chartjs'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from 'chart.js'
 import Button from 'primevue/button'
@@ -432,8 +439,9 @@ import {
   getNdvi, getNdviTrend, getNdviChange,
   getSoilProfile, getFeatureRecommendation,
   predictYield, getDisasterScan,
-  getLulcClassify, getWeatherForecast, getWeatherSummary
+  getLulcClassify, getWeatherSummary
 } from '@/services/api'
+import { ok, lulcLabel, lulcClasses as readLulc, hotspotCells, forecastDays, hazardRisk } from '@/utils/analytics'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler)
 
@@ -445,18 +453,31 @@ const props = defineProps({
 defineEmits(['close'])
 
 const router = useRouter()
+const toast  = useToast()
+
+const detailRoute = (metric) => ({
+  name: 'AnalyticDetail',
+  params: {
+    projectUuid: props.projectUuid,
+    metric,
+    layerUuid: props.layerUuid,
+    gid: props.feature.id,
+  },
+})
 
 function goToDetail(metric) {
   if (!props.layerUuid || props.feature?.id == null) return
-  router.push({
-    name: 'AnalyticDetail',
-    params: {
-      projectUuid: props.projectUuid,
-      metric,
-      layerUuid: props.layerUuid,
-      gid: props.feature.id,
-    },
-  })
+  router.push(detailRoute(metric))
+}
+
+async function copyLink() {
+  const url = window.location.origin + router.resolve(detailRoute('vegetation')).href
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.add({ severity: 'success', summary: 'Link copied', detail: 'Anyone with access to this project can open it.', life: 3000 })
+  } catch {
+    toast.add({ severity: 'info', summary: 'Copy this link', detail: url, life: 15000 })
+  }
 }
 
 // ── State ──────────────────────────────────────────────────────
@@ -471,6 +492,7 @@ const healthStatus   = ref('')
 const yieldData      = ref(null)
 const disasterData   = ref(null)
 const weatherForecast = ref([])
+const hotspot         = ref(null)
 const weatherSummary  = ref(null)
 
 const selectedCropType = ref('maize')
@@ -488,6 +510,7 @@ const soilError     = ref('')
 const recsError     = ref('')
 const yieldError    = ref('')
 const disasterError = ref('')
+const weatherError  = ref('')
 
 function describeError(e) {
   return e.response?.data?.error || e.message || 'Request failed'
@@ -499,9 +522,12 @@ watch(() => props.feature, () => {
   soilData.value = null; lulcData.value = null
   recommendations.value = []; healthScore.value = null
   yieldData.value = null; disasterData.value = null
-  weatherForecast.value = []; weatherSummary.value = null
+  weatherForecast.value = []; weatherSummary.value = null; hotspot.value = null
   ndviError.value = ''; soilError.value = ''; recsError.value = ''
-  yieldError.value = ''; disasterError.value = ''
+  yieldError.value = ''; disasterError.value = ''; weatherError.value = ''
+
+  const crop = String(props.feature?.properties?.crop_type || '').toLowerCase()
+  selectedCropType.value = cropTypes.includes(crop) ? crop : 'maize'
 
   fetchNdvi()
   fetchSoil()
@@ -516,14 +542,16 @@ async function fetchNdvi() {
   ndviLoading.value = true
   ndviError.value = ''
   try {
-    const [ndviRes, trendRes, changeRes] = await Promise.all([
+    // The trend and change are extras: losing one must not hide the reading.
+    const [ndviRes, trendRes, changeRes] = await Promise.allSettled([
       getNdvi(props.layerUuid, props.feature.id),
       getNdviTrend(props.layerUuid, props.feature.id, 90),
       getNdviChange(props.layerUuid, props.feature.id, 30),
     ])
-    ndviData.value   = ndviRes.data
-    ndviTrend.value  = trendRes.data.series || []
-    ndviChange.value = changeRes.data
+    if (trendRes.status === 'fulfilled')  ndviTrend.value  = trendRes.value.data.series || []
+    if (changeRes.status === 'fulfilled') ndviChange.value = changeRes.value.data
+    if (ndviRes.status === 'rejected') throw ndviRes.reason
+    ndviData.value = ok(ndviRes.value)
   } catch (e) { console.error('NDVI', e); ndviError.value = describeError(e) }
   finally { ndviLoading.value = false }
 }
@@ -533,12 +561,13 @@ async function fetchSoil() {
   soilLoading.value = true
   soilError.value = ''
   try {
-    const [soilRes, lulcRes] = await Promise.all([
+    const [soilRes, lulcRes] = await Promise.allSettled([
       getSoilProfile(props.layerUuid, props.feature.id),
       getLulcClassify(props.layerUuid, props.feature.id),
     ])
-    soilData.value = soilRes.data
-    lulcData.value = lulcRes.data
+    if (lulcRes.status === 'fulfilled' && lulcRes.value.data.success !== false) lulcData.value = lulcRes.value.data
+    if (soilRes.status === 'rejected') throw soilRes.reason
+    soilData.value = ok(soilRes.value)
   } catch (e) { console.error('Soil', e); soilError.value = describeError(e) }
   finally { soilLoading.value = false }
 }
@@ -550,7 +579,9 @@ async function fetchRecommendations() {
   try {
     const cropType = props.feature?.properties?.crop_type || selectedCropType.value
     const res = await getFeatureRecommendation(props.layerUuid, props.feature.id, { crop_type: cropType })
+    ok(res)
     recommendations.value = res.data.recommendations || []
+    hotspot.value = res.data.raw?.hotspot || null
     healthScore.value  = res.data.health_score
     healthStatus.value = res.data.health_status
   } catch (e) { console.error('Recs', e); recsError.value = describeError(e) }
@@ -562,9 +593,9 @@ async function fetchYield() {
   yieldLoading.value = true
   yieldError.value = ''
   try {
-    const res = await predictYield(props.layerUuid, props.feature.id, selectedCropType.value)
-    yieldData.value = res.data
-  } catch (e) { console.error('Yield', e); yieldError.value = describeError(e); recsError.value = describeError(e) }
+    const res = await predictYield(props.layerUuid, props.feature.id, { crop_type: selectedCropType.value })
+    yieldData.value = ok(res)
+  } catch (e) { console.error('Yield', e); yieldError.value = describeError(e) }
   finally { yieldLoading.value = false }
 }
 
@@ -574,7 +605,7 @@ async function fetchDisasters() {
   disasterError.value = ''
   try {
     const res = await getDisasterScan(props.layerUuid, props.feature.id)
-    disasterData.value = res.data
+    disasterData.value = ok(res)
   } catch (e) { console.error('Disasters', e); disasterError.value = describeError(e) }
   finally { disasterLoading.value = false }
 }
@@ -582,23 +613,16 @@ async function fetchDisasters() {
 async function fetchWeather() {
   if (!props.projectUuid) return
   weatherLoading.value = true
+  weatherError.value = ''
   try {
-    const [forecastRes, summaryRes] = await Promise.all([
-      getWeatherForecast(props.projectUuid),
-      getWeatherSummary(props.projectUuid),
-    ])
-    weatherSummary.value = summaryRes.data
-
-    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
-    weatherForecast.value = (forecastRes.data.forecast || []).slice(0, 5).map(d => ({
-      date: d.date,
-      day:  days[new Date(d.date).getDay()],
-      temp: Math.round(d.temp_max ?? d.temperature ?? 0),
-      rain: d.precipitation ?? 0,
-      icon: weatherIcon(d.condition),
-      iconColor: weatherIconColor(d.condition),
+    // The summary already carries the forecast; no need to request it twice.
+    const summary = ok(await getWeatherSummary(props.projectUuid))
+    weatherSummary.value = summary
+    if (summary.forecast?.success === false) throw new Error(summary.forecast.error)
+    weatherForecast.value = forecastDays(summary.forecast).map(d => ({
+      ...d, icon: weatherIcon(d.condition), iconColor: weatherIconColor(d.condition),
     }))
-  } catch (e) { console.error('Weather', e) }
+  } catch (e) { console.error('Weather', e); weatherError.value = describeError(e) }
   finally { weatherLoading.value = false }
 }
 
@@ -648,11 +672,9 @@ function buildReport() {
         ['Clay', pct(soil.properties?.clay_pct)],
         ['Sand', pct(soil.properties?.sand_pct)],
       ] : []),
-      section('Land cover', lulc ? [['Dominant class', lulc.dominant_class]] : [], [
+      section('Land cover', lulc ? [['Dominant class', lulcLabel(lulc.dominant_class)]] : [], [
         table('Class shares', ['Class', 'Share'],
-            Object.entries(lulc?.probabilities || {})
-                .sort((a, b) => b[1] - a[1])
-                .map(([name, share]) => [capitalize(name), `${Math.round(share * 100)}%`])),
+            readLulc(lulc, 9).map(cls => [cls.name, `${cls.pct}%`])),
       ]),
       section('Disaster risk', [], [
         table('Disaster risk', ['Hazard', 'Risk', 'Assessment'], disasterData.value
@@ -662,7 +684,7 @@ function buildReport() {
       section('Yield & farm health', [
         ['Farm health score', healthScore.value != null ? `${healthScore.value} / 100` : null],
         ['Health status', healthScore.value != null ? healthStatus.value : null],
-        ['Predicted yield', y ? `${y.predicted_yield} ${y.unit || 't/ha'}` : null],
+        ['Predicted yield', y ? `${y.predicted_yield} ${y.yield_unit}` : null],
         ['Confidence', y?.confidence_pct != null
             ? `${y.confidence_pct}%${y.ground_truth_validated === false ? ' (modelled)' : ''}` : null],
         ['Confidence basis', y?.confidence_basis],
@@ -671,7 +693,7 @@ function buildReport() {
         table('Recommendations', ['Priority', 'Recommendation', 'Detail'],
             recommendations.value.map(r => [r.priority, r.title, r.detail])),
       ]),
-      section('Weather outlook', [['Farming suitability', weatherSummary.value?.farming_suitability]], [
+      section('Weather outlook', [['Planting window', plantingAdvice.value]], [
         table('5-day forecast', ['Date', 'Day', 'Max temp (°C)', 'Rain (mm)'],
             weatherForecast.value.map(d => [d.date, d.day, d.temp, d.rain])),
       ]),
@@ -687,34 +709,18 @@ const indices = computed(() => [
   { key: 'lai',  label: 'LAI',   color: 'var(--c-violet)', sub: 'Leaf area index' },
 ])
 
+const currentTemp    = computed(() => weatherSummary.value?.current?.temperature?.current)
+const plantingAdvice = computed(() => weatherSummary.value?.forecast?.planting_window?.message)
+const stressCells    = computed(() => hotspotCells(hotspot.value))
+const lulcClasses    = computed(() => readLulc(lulcData.value, 5))
+
+const withUnit = (v, unit) => (v == null ? '—' : `${v}${unit}`)
+
 const zonalStats = computed(() => ndviData.value ? [
   { label: 'Mean NDVI', value: ndviData.value.ndvi?.toFixed(3) },
   { label: 'SAVI',      value: ndviData.value.savi?.toFixed(3) },
   { label: 'NDWI',      value: ndviData.value.ndwi?.toFixed(3) },
 ] : [])
-
-const hotspotCells = computed(() => {
-  if (!ndviData.value) return Array(9).fill({ color: 'var(--c-hover)', opacity: 1 })
-  // Map NDVI value to grid — real hotspot data would come from /ndvi/{gid}/hotspots
-  const v = ndviData.value.ndvi ?? 0.5
-  return Array(9).fill(null).map((_, i) => {
-    const jitter = (Math.sin(i * 137.5) + 1) / 2
-    const val = Math.max(0, Math.min(1, v + (jitter - 0.5) * 0.3))
-    return {
-      color: val > 0.6 ? 'var(--c-accent)' : val > 0.4 ? 'var(--c-warn)' : 'var(--c-danger-text)',
-      opacity: 0.6 + val * 0.4,
-    }
-  })
-})
-
-const lulcClasses = computed(() => {
-  if (!lulcData.value?.probabilities) return []
-  const colors = { crops: '#4be277', trees: '#22c55e', shrubland: '#facc15', flooded: '#60a5fa', built: '#9ca3af', bare: '#d97706', snow: '#e0e7ff', clouds: '#6b7280', water: '#3b82f6' }
-  return Object.entries(lulcData.value.probabilities)
-      .map(([name, pct]) => ({ name: capitalize(name), pct: Math.round(pct * 100), color: colors[name] || 'var(--c-accent)' }))
-      .sort((a, b) => b.pct - a.pct)
-      .slice(0, 5)
-})
 
 const trendChartData = computed(() => ({
   labels: ndviTrend.value.map(d => d.date?.slice(5)),
@@ -740,13 +746,14 @@ const trendChartOptions = computed(() => ({
 const trendBadgeStyle = computed(() => {
   const t = ndviChange.value?.trend
   if (t === 'improving') return 'background:color-mix(in srgb, var(--c-accent) 15%, transparent); color:var(--c-accent);'
-  if (t === 'stable')    return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
+  if (!t || t === 'stable') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
   return 'background:color-mix(in srgb, var(--c-danger-text) 15%, transparent); color:var(--c-danger-text);'
 })
 
 const overallRiskColor = computed(() => {
   const r = disasterData.value?.overall_risk
-  if (!r || r === 'none') return 'var(--c-accent)'
+  if (!r || r === 'unknown') return 'var(--c-muted)'
+  if (r === 'none')       return 'var(--c-accent)'
   if (r === 'low')        return 'var(--c-accent)'
   if (r === 'medium')     return 'var(--c-warn)'
   return 'var(--c-danger-text)'
@@ -760,7 +767,7 @@ const disasterTypes = [
 
 // ── Style helpers ──────────────────────────────────────────────
 function riskBadgeStyle(risk) {
-  if (!risk || risk === 'none') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
+  if (!risk || risk === 'none' || risk === 'no data') return 'background:color-mix(in srgb, var(--c-faint) 15%, transparent); color:var(--c-muted);'
   if (risk === 'low')           return 'background:color-mix(in srgb, var(--c-accent) 15%, transparent); color:var(--c-accent);'
   if (risk === 'medium')        return 'background:color-mix(in srgb, var(--c-warn) 15%, transparent); color:var(--c-warn);'
   return 'background:color-mix(in srgb, var(--c-danger-text) 15%, transparent); color:var(--c-danger-text);'
@@ -776,24 +783,21 @@ function priorityBadgeStyle(p) {
 }
 
 function getHealthColor(v) {
-  if (!v) return 'var(--c-faint)'
+  if (v == null) return 'var(--c-faint)'
   if (v >= 70) return 'var(--c-accent)'
   if (v >= 50) return 'var(--c-warn)'
   return 'var(--c-danger-text)'
 }
 
 function getNdviLabel(v) {
-  if (!v) return '—'
+  if (v == null) return '—'
   if (v >= 0.6) return 'Healthy'
   if (v >= 0.4) return 'Moderate'
   return 'Stressed'
 }
 
 function getRisk(type) {
-  return disasterData.value?.[type]?.flood_risk
-      || disasterData.value?.[type]?.drought_risk
-      || disasterData.value?.[type]?.fire_risk
-      || 'none'
+  return hazardRisk(disasterData.value, type)
 }
 
 function weatherIcon(condition = '') {

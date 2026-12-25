@@ -22,6 +22,8 @@ export const useProjectsStore = defineStore('projects', () => {
         try {
             const res = await getProjects()
             projects.value = res.data
+            layerCounts.value = {}
+            groupCounts.value = {}
 
             await Promise.all(
                 res.data.map(async (project) => {
@@ -58,7 +60,7 @@ export const useProjectsStore = defineStore('projects', () => {
 
     async function addProject(data) {
         const res = await createProject(data)
-        projects.value.unshift(res.data)
+        projects.value.unshift({ ...res.data, layer_count: 0, group_count: 0 })
         return res.data
     }
 

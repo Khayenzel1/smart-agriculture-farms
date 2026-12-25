@@ -24,7 +24,9 @@ import { ref, watch } from 'vue'
 import Dialog    from 'primevue/dialog'
 import Button    from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import { useToast } from 'primevue/usetoast'
 import { mapAttributes } from '@/services/api'
+import { describeApiError } from '@/utils/apiError'
 
 const props = defineProps({
   modelValue:      Boolean,
@@ -33,6 +35,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'applied'])
 
+const toast   = useToast()
 const visible = ref(props.modelValue)
 const loading = ref(false)
 const renames = ref([])
@@ -50,10 +53,18 @@ async function handleApply() {
         .map((old_name, i) => ({ old_name, new_name: renames.value[i]?.trim() }))
         .filter(m => m.new_name && m.new_name !== m.old_name)
     if (mappings.length) {
-      await mapAttributes(props.layerUuid, { mappings })
+      const { data } = await mapAttributes(props.layerUuid, { mappings })
+      if (data.errors?.length) {
+        toast.add({
+          severity: 'warn', summary: 'Some columns kept their original name',
+          detail: data.errors.map(e => `${e.old_name}: ${e.error}`).join('; '), life: 8000,
+        })
+      }
     }
     visible.value = false
     emit('applied')
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Could not rename columns', detail: describeApiError(err), life: 6000 })
   } finally {
     loading.value = false
   }

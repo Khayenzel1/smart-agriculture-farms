@@ -503,11 +503,12 @@ import { useToast } from 'primevue/usetoast'
 import { useProjectsStore } from '@/stores/projects'
 import {
   getLayerGroups, createLayerGroup,
-  getLayers, createLayer, deleteLayer,
+  getLayers, createLayer, updateLayer, deleteLayer,
   getAttributes, addAttributes, deleteAttribute,
   uploadFile as uploadLayerFile,
   getBasemaps, createBasemap, updateBasemap, deleteBasemap,
 } from '@/services/api'
+import { loadLayerVisibility, saveLayerVisibility } from '@/utils/layerVisibility'
 
 import Select  from 'primevue/select'
 import Button  from 'primevue/button'
@@ -530,7 +531,7 @@ const loading             = ref(false)
 const groups              = ref([])
 const ungroupedLayers     = ref([])
 const expandedGroups      = ref({})
-const visibleLayers       = ref({})
+const visibleLayers       = ref(loadLayerVisibility())
 const selectedLayer       = ref(null)
 const activeTab           = ref('overview')
 const mainSection         = ref('layers')
@@ -566,7 +567,6 @@ const attributesFound   = ref([])
 
 // Context menu
 const layerMenu = ref(null)
-const menuLayer = ref(null)
 
 // ── Constants ──────────────────────────────────────────────────
 const tabs = [
@@ -584,7 +584,7 @@ const LAYER_COLORS = ['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#06b6d4
 const geomIcons = {
   POINT: 'pi-map-marker', MULTIPOINT: 'pi-map-marker',
   LINESTRING: 'pi-minus', MULTILINESTRING: 'pi-minus',
-  POLYGON: 'pi-vector',   MULTIPOLYGON: 'pi-vector',
+  POLYGON: 'pi-stop',   MULTIPOLYGON: 'pi-stop',
 }
 
 // ── Computed ───────────────────────────────────────────────────
@@ -615,7 +615,7 @@ const menuItems = computed(() => [
   {
     label: 'Upload data',
     icon: 'pi pi-upload',
-    command: () => { selectLayer(menuLayer.value); activeTab.value = 'upload' },
+    command: () => { activeTab.value = 'upload' },
   },
   { separator: true },
   {
@@ -635,9 +635,9 @@ watch(selectedProjectUuid, (uuid) => {
   }
 })
 
-watch(selectedLayer, async (layer) => {
+watch(selectedLayer, async (layer, previous) => {
   if (layer) {
-    activeTab.value = 'overview'
+    if (layer.uuid !== previous?.uuid) activeTab.value = 'overview'
     await fetchAttributes(layer.uuid)
   }
 })
@@ -655,6 +655,7 @@ function toggleGroup(uuid) {
 
 function toggleLayerVisibility(uuid, visible) {
   visibleLayers.value[uuid] = visible
+  saveLayerVisibility(uuid, visible)
 }
 
 function selectLayer(layer) {
@@ -672,11 +673,15 @@ async function fetchAll(projectUuid) {
     const allLayers = layersRes.data || []
     groups.value    = groupsRes.data || []
     groups.value.forEach(g => {
-      g.layers = allLayers.filter(l => l.layer_group_id === g.id || l.layergroup_uuid === g.uuid)
+      g.layers = allLayers.filter(l => l.layergroup_uuid === g.uuid)
       expandedGroups.value[g.uuid] = true
     })
     const groupedUuids = groups.value.flatMap(g => (g.layers || []).map(l => l.uuid))
     ungroupedLayers.value = allLayers.filter(l => !groupedUuids.includes(l.uuid))
+    // Point the open detail panel at the fresh copy (name, feature count).
+    if (selectedLayer.value) {
+      selectedLayer.value = allLayers.find(l => l.uuid === selectedLayer.value.uuid) || null
+    }
   } catch {
     toast.add({ severity: 'error', summary: 'Failed to load layers', life: 3000 })
   } finally {
@@ -719,19 +724,23 @@ function openCreateLayer(groupUuid) {
 }
 
 function openRename() {
-  const layer = menuLayer.value || selectedLayer.value
+  const layer = selectedLayer.value
   renameInitialValue.value = layer?.display_name || layer?.name || ''
   showRenameDialog.value = true
 }
 
 function confirmDelete() {
-  const layer = menuLayer.value || selectedLayer.value
+  const layer = selectedLayer.value
   deleteTargetName.value = layer?.display_name || layer?.name || ''
   showDeleteDialog.value = true
 }
 
 function openUpload(layer) {
   if (layer) selectLayer(layer)
+  if (!selectedLayer.value) {
+    toast.add({ severity: 'info', summary: 'Select the layer to upload into first', life: 3000 })
+    return
+  }
   activeTab.value = 'upload'
 }
 
@@ -751,7 +760,6 @@ function confirmDeleteBasemap(basemap) {
 }
 
 function openLayerMenu(event, layer) {
-  menuLayer.value = layer
   selectLayer(layer)
   layerMenu.value.show(event)
 }
@@ -778,20 +786,24 @@ async function handleLayerCreated(data) {
 }
 
 async function handleRenamed(newName) {
-  const layer = menuLayer.value || selectedLayer.value
+  const layer = selectedLayer.value
   if (!layer) return
-  layer.display_name = newName
-  toast.add({ severity: 'success', summary: 'Layer renamed', life: 2000 })
+  try {
+    await updateLayer(layer.uuid, { display_name: newName })
+    toast.add({ severity: 'success', summary: 'Layer renamed', life: 2000 })
+    await fetchAll(selectedProjectUuid.value)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: err.response?.data?.error || 'Rename failed', life: 3000 })
+  }
 }
 
 async function handleDeleteLayer() {
-  const layer = menuLayer.value || selectedLayer.value
+  const layer = selectedLayer.value
   if (!layer) return
   try {
     await deleteLayer(layer.uuid)
     toast.add({ severity: 'success', summary: 'Layer deleted', life: 2000 })
     if (selectedLayer.value?.uuid === layer.uuid) selectedLayer.value = null
-    menuLayer.value = null
     await fetchAll(selectedProjectUuid.value)
   } catch {
     toast.add({ severity: 'error', summary: 'Failed to delete layer', life: 3000 })

@@ -87,9 +87,19 @@ export function useMapTools(getMap, whenReady) {
     }
 
     function startEditFeature(feature, layerUuid) {
-        const modeName = modeForGeometryType(feature.geometry?.type)
-        if (!modeName) {
+        let geometry = feature.geometry
+        const modeName = modeForGeometryType(geometry?.type)
+        // Features of a MULTI layer usually have a single part, which edits
+        // fine on its own; the API wraps it again when it is saved.
+        if (geometry?.type.startsWith('Multi') && geometry.coordinates.length === 1) {
+            geometry = { type: geometry.type.replace('Multi', ''), coordinates: geometry.coordinates[0] }
+        }
+        if (!modeName || geometry.type.startsWith('Multi')) {
             alert('Editing multi-part geometries is not supported yet')
+            return
+        }
+        if (geometry.type === 'Polygon' && geometry.coordinates.length > 1) {
+            alert('Editing polygons with holes is not supported yet')
             return
         }
 
@@ -99,7 +109,7 @@ export function useMapTools(getMap, whenReady) {
 
             const [validation] = d.addFeatures([{
                 type: 'Feature',
-                geometry: withRoundedCoordinates(feature.geometry),
+                geometry: withRoundedCoordinates(geometry),
                 properties: { mode: modeName },
             }])
             if (!validation?.valid) {

@@ -15,6 +15,25 @@ const routes = [
         component: () => import('@/views/RegisterView.vue'),
         meta: { requiresAuth: false }
     },
+    // Opened from emailed links, which carry their token after '#'
+    {
+        path: '/confirm-email',
+        name: 'ConfirmEmail',
+        component: () => import('@/views/ConfirmEmailView.vue'),
+        meta: { requiresAuth: false }
+    },
+    {
+        path: '/forgot-password',
+        name: 'ForgotPassword',
+        component: () => import('@/views/ForgotPasswordView.vue'),
+        meta: { requiresAuth: false }
+    },
+    {
+        path: '/reset-password',
+        name: 'ResetPassword',
+        component: () => import('@/views/ResetPasswordView.vue'),
+        meta: { requiresAuth: false }
+    },
 
     // All authenticated routes share AppLayout (sidebar + topbar)
     {

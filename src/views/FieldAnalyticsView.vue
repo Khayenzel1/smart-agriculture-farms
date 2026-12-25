@@ -13,7 +13,8 @@
         <div class="flex flex-col gap-1.5">
           <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Project</label>
           <Select v-model="picker.selectedProjectUuid.value" :options="picker.projects.value"
-                  option-label="name" option-value="uuid" placeholder="Choose a project…" class="w-56" />
+                  option-label="name" option-value="uuid" placeholder="Choose a project…" class="w-56"
+                  :loading="picker.loadingProjects.value" :empty-message="picker.loadingProjects.value ? 'Loading projects…' : 'No projects yet'" />
         </div>
         <div class="flex flex-col gap-1.5">
           <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Layer</label>

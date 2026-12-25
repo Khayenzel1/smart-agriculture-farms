@@ -46,7 +46,7 @@
                 placeholder="Create a password"
                 toggleMask
                 class="w-full"
-                inputClass="w-full"
+                fluid
                 :disabled="loading"
             />
           </div>
@@ -104,8 +104,14 @@ async function handleRegister() {
 
   loading.value = true
   try {
-    await authStore.register(form.value)
-    toast.add({ severity: 'success', summary: 'Account created!', detail: 'Please sign in', life: 2000 })
+    const { confirmation_sent: sent } = await authStore.register(form.value)
+    if (sent) {
+      toast.add({ severity: 'success', summary: 'Account created!', detail: `Open the link we sent to ${form.value.email} to confirm it, then sign in.`, life: 10000 })
+    } else if (sent === false) {
+      toast.add({ severity: 'warn', summary: 'Account created', detail: 'We could not send the confirmation email. Sign in to ask for it again.', life: 10000 })
+    } else {
+      toast.add({ severity: 'success', summary: 'Account created!', detail: 'Please sign in', life: 2000 })
+    }
     router.push({ name: 'Login' })
   } catch (err) {
     toast.add({ severity: 'error', summary: 'Registration failed',

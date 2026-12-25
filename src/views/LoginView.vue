@@ -46,6 +46,9 @@
               <label class="text-[11px] font-medium tracking-[0.05em] uppercase text-[var(--c-muted)]">
                 Password
               </label>
+              <RouterLink to="/forgot-password" class="text-[var(--c-accent)] text-[11px] font-medium hover:underline">
+                Forgot password?
+              </RouterLink>
             </div>
             <Password
                 v-model="form.password"
@@ -66,6 +69,11 @@
                 <i class="pi pi-lock text-[var(--c-muted)] text-sm" />
               </template>
             </Password>
+          </div>
+
+          <div v-if="unconfirmed" class="text-sm text-[var(--c-muted)]">
+            Confirm your email address first, using the link we sent you.
+            <Button type="button" label="Send it again" size="small" text :loading="resending" @click="handleResend" />
           </div>
 
           <!-- Submit -->
@@ -120,6 +128,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
+import { resendConfirmation } from '@/services/api'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
@@ -130,6 +139,20 @@ const authStore = useAuthStore()
 
 const loading    = ref(false)
 const form = ref({ email: '', password: '' })
+const unconfirmed = ref(false)
+const resending   = ref(false)
+
+async function handleResend() {
+  resending.value = true
+  try {
+    const { data } = await resendConfirmation(form.value.email)
+    toast.add({ severity: 'success', summary: 'Check your inbox', detail: data.message, life: 8000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Could not send it', detail: describeApiError(err), life: 6000 })
+  } finally {
+    resending.value = false
+  }
+}
 
 async function handleLogin() {
   if (!form.value.email || !form.value.password) {
@@ -137,12 +160,14 @@ async function handleLogin() {
     return
   }
   loading.value = true
+  unconfirmed.value = false
   try {
     await authStore.login(form.value)
     toast.add({ severity: 'success', summary: 'Welcome back!', detail: 'Logged in successfully', life: 2000 })
     router.push({ name: 'Dashboard' })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Login failed',
+    unconfirmed.value = err.response?.data?.code === 'email_not_confirmed'
+    if (!unconfirmed.value) toast.add({ severity: 'error', summary: 'Login failed',
                detail: describeApiError(err), life: 6000 })
   } finally {
     loading.value = false

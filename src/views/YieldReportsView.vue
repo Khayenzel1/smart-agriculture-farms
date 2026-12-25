@@ -23,7 +23,7 @@
               MAE {{ modelInfo.mae?.toFixed?.(2) ?? modelInfo.mae }} · R² {{ modelInfo.r2?.toFixed?.(2) ?? modelInfo.r2 }}
               · {{ modelInfo.n_samples }} samples
             </p>
-            <p v-else class="text-[11px] text-[var(--c-faint)]">Train it on synthetic data — no real records required.</p>
+            <p v-else class="text-[11px] text-[var(--c-faint)]">Train it on synthetic data. No real records required.</p>
           </div>
         </div>
         <Button label="Train model" icon="pi pi-refresh" :loading="training"
@@ -130,7 +130,7 @@
                  class="flex items-center justify-between text-[12px] border-b border-[var(--c-border)] pb-1.5">
               <span class="text-[var(--c-text)] capitalize">{{ a.crop_type }}</span>
               <span class="text-[var(--c-info)] font-mono">{{ a.actual_yield }} {{ a.yield_unit }}</span>
-              <span class="text-[var(--c-faint)]">{{ a.season || '—' }} {{ a.year || '' }}</span>
+              <span class="text-[var(--c-faint)]">{{ a.season || '-' }} {{ a.year || '' }}</span>
             </div>
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No actual yield records yet.</p>

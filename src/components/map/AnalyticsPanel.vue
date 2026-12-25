@@ -10,7 +10,7 @@
               <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
                     style="background:color-mix(in srgb, var(--c-accent) 12%, transparent); color:var(--c-accent);">Active Sector</span>
               <span class="font-mono text-[11px]" style="color:var(--c-faint);">
-                ID: {{ feature?.id || '—' }}
+                ID: {{ feature?.id || '-' }}
               </span>
             </div>
             <h2 class="text-[20px] font-bold leading-tight" style="color:var(--c-text);">
@@ -42,25 +42,25 @@
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[9px] font-bold uppercase tracking-wider mb-1" style="color:var(--c-muted);">NDVI</span>
             <span class="block text-[15px] font-bold" style="color:var(--c-accent);">
-              {{ ndviData?.ndvi?.toFixed(2) ?? (ndviLoading ? '…' : '—') }}
+              {{ ndviData?.ndvi?.toFixed(2) ?? (ndviLoading ? '…' : '-') }}
             </span>
           </div>
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[9px] font-bold uppercase tracking-wider mb-1" style="color:var(--c-muted);">Temp</span>
             <span class="block text-[15px] font-bold" style="color:var(--c-text);">
-              {{ currentTemp != null ? `${currentTemp}°C` : (weatherLoading ? '…' : '—') }}
+              {{ currentTemp != null ? `${currentTemp}°C` : (weatherLoading ? '…' : '-') }}
             </span>
           </div>
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[9px] font-bold uppercase tracking-wider mb-1" style="color:var(--c-muted);">Risk</span>
             <span class="block text-[15px] font-bold" :style="{ color: overallRiskColor }">
-              {{ disasterData?.overall_risk ? capitalize(disasterData.overall_risk) : (disasterLoading ? '…' : '—') }}
+              {{ disasterData?.overall_risk ? capitalize(disasterData.overall_risk) : (disasterLoading ? '…' : '-') }}
             </span>
           </div>
           <div class="rounded p-2 text-center border" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[9px] font-bold uppercase tracking-wider mb-1" style="color:var(--c-muted);">Health</span>
             <span class="block text-[15px] font-bold" style="color:var(--c-accent);">
-              {{ healthScore !== null ? healthScore + '%' : (recsLoading ? '…' : '—') }}
+              {{ healthScore !== null ? healthScore + '%' : (recsLoading ? '…' : '-') }}
             </span>
           </div>
         </div>
@@ -92,7 +92,7 @@
             <div v-for="idx in indices" :key="idx.key" class="rounded-xl p-3 border" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">{{ idx.label }}</span>
               <span class="block text-[20px] font-bold" :style="{ color: idx.color }">
-                {{ ndviData[idx.key]?.toFixed(3) ?? '—' }}
+                {{ ndviData[idx.key]?.toFixed(3) ?? '-' }}
               </span>
               <span class="block text-[10px] mt-0.5" style="color:var(--c-faint);">{{ idx.sub }}</span>
             </div>
@@ -175,7 +175,7 @@
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">pH</span>
               <div class="flex items-end gap-2">
-                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.ph_estimate ?? '—' }}</span>
+                <span class="text-[20px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.ph_estimate ?? '-' }}</span>
                 <span class="text-[10px] mb-1" :style="{ color: soilData.properties?.ph_status?.color }">
                   {{ soilData.properties?.ph_status?.label }}
                 </span>
@@ -194,7 +194,7 @@
             </div>
             <div class="rounded-xl border p-3" style="background:var(--c-panel); border-color:var(--c-border);">
               <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Texture</span>
-              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.texture_class ?? '—' }}</span>
+              <span class="block text-[15px] font-bold" style="color:var(--c-text);">{{ soilData.properties?.texture_class ?? '-' }}</span>
               <span class="block text-[10px] mt-0.5" style="color:var(--c-faint);">
                 Clay {{ withUnit(soilData.properties?.clay_pct, '%') }} · Sand {{ withUnit(soilData.properties?.sand_pct, '%') }}
               </span>
@@ -259,7 +259,7 @@
               </span>
             </div>
             <p class="text-[11px] leading-relaxed" style="color:var(--c-muted);">
-              {{ disasterData[type.key]?.alert_message || disasterData[type.key]?.error || '—' }}
+              {{ disasterData[type.key]?.alert_message || disasterData[type.key]?.error || '-' }}
             </p>
           </div>
         </div>
@@ -714,7 +714,7 @@ const plantingAdvice = computed(() => weatherSummary.value?.forecast?.planting_w
 const stressCells    = computed(() => hotspotCells(hotspot.value))
 const lulcClasses    = computed(() => readLulc(lulcData.value, 5))
 
-const withUnit = (v, unit) => (v == null ? '—' : `${v}${unit}`)
+const withUnit = (v, unit) => (v == null ? '-' : `${v}${unit}`)
 
 const zonalStats = computed(() => ndviData.value ? [
   { label: 'Mean NDVI', value: ndviData.value.ndvi?.toFixed(3) },
@@ -790,7 +790,7 @@ function getHealthColor(v) {
 }
 
 function getNdviLabel(v) {
-  if (v == null) return '—'
+  if (v == null) return '-'
   if (v >= 0.6) return 'Healthy'
   if (v >= 0.4) return 'Moderate'
   return 'Stressed'

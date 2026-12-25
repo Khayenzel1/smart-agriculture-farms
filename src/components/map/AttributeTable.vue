@@ -92,7 +92,7 @@
               :key="col"
               class="px-3 py-1.5 text-[var(--c-muted)] border-b border-[var(--c-border)] whitespace-nowrap max-w-[150px] overflow-hidden text-ellipsis"
           >
-            {{ feature.properties?.[col] ?? '—' }}
+            {{ feature.properties?.[col] ?? '-' }}
           </td>
           <td class="px-3 py-1.5 border-b border-[var(--c-border)] text-center whitespace-nowrap">
             <button

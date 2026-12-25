@@ -21,7 +21,7 @@ import { APP_NAME } from '@/constants/brand'
  * and sections, so a report only contains what has actually been loaded.
  */
 
-const MISSING = '—'
+const MISSING = '-'
 
 /** Format a value for a report cell; numbers can be fixed to `digits` places. */
 export function fmt(value, digits) {
@@ -110,7 +110,7 @@ export function exportAnalysisCsv(report) {
 // uses and drop anything else outside that range (emoji etc.).
 function pdfText(value) {
     return fmt(value)
-        .replace(/[—–]/g, '-')
+        .replace(/[\u2013\u2014]/g, '-')
         .replace(/→/g, 'to')
         .replace(/[‘’]/g, "'")
         .replace(/[“”]/g, '"')

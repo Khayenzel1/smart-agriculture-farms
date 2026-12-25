@@ -18,7 +18,7 @@
             <p class="text-[var(--c-text)] font-semibold">
               {{ authStore.user?.username || 'Operator' }}
             </p>
-            <p class="text-[12px] text-[var(--c-muted)]">{{ authStore.user?.email || '—' }}</p>
+            <p class="text-[12px] text-[var(--c-muted)]">{{ authStore.user?.email || '-' }}</p>
           </div>
         </div>
 

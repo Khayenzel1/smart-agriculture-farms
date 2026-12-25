@@ -8,7 +8,7 @@
  */
 export function describeApiError(err) {
     if (err?.code === 'ECONNABORTED' || /timeout/i.test(err?.message ?? '')) {
-        return 'The server took too long to respond. It may be waking from sleep — try again in a moment.'
+        return 'The server took too long to respond. It may be waking from sleep. Try again in a moment.'
     }
 
     if (!err?.response) {

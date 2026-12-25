@@ -56,11 +56,11 @@
           <div class="flex items-center gap-4 text-[var(--c-faint)]">
             <div class="flex items-center gap-1.5">
               <i class="pi pi-th-large text-xs" />
-              <span class="text-[12px]">{{ project.layer_count ?? '—' }} Layers</span>
+              <span class="text-[12px]">{{ project.layer_count ?? '-' }} Layers</span>
             </div>
             <div class="flex items-center gap-1.5">
               <i class="pi pi-sitemap text-xs" />
-              <span class="text-[12px]">{{ project.group_count ?? '—' }} Groups</span>
+              <span class="text-[12px]">{{ project.group_count ?? '-' }} Groups</span>
             </div>
           </div>
         </button>

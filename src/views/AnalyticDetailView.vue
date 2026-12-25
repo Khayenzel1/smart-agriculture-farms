@@ -13,7 +13,7 @@
           <h1 class="text-[20px] font-bold leading-tight">{{ config.title }}</h1>
         </div>
         <span class="text-[13px] truncate" style="color:var(--c-faint);">
-          — {{ feature?.properties?.farm_name || feature?.properties?.name || `Feature ${gid}` }}
+          {{ feature?.properties?.farm_name || feature?.properties?.name || `Feature ${gid}` }}
         </span>
       </div>
     </div>
@@ -40,7 +40,7 @@
         <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div v-for="idx in vegIndices" :key="idx.key" class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">{{ idx.label }}</span>
-            <span class="block text-[24px] font-bold" :style="{ color: idx.color }">{{ ndvi?.[idx.key]?.toFixed(3) ?? '—' }}</span>
+            <span class="block text-[24px] font-bold" :style="{ color: idx.color }">{{ ndvi?.[idx.key]?.toFixed(3) ?? '-' }}</span>
             <p class="text-[11px] mt-1 leading-relaxed" style="color:var(--c-faint);">{{ idx.help }}</p>
           </div>
         </section>
@@ -48,7 +48,7 @@
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-[14px] font-semibold">NDVI trend (180 days)</h3>
-            <span class="text-[11px] px-2 py-0.5 rounded-full" :style="trendBadgeStyle">{{ ndviChange?.trend ?? '—' }}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full" :style="trendBadgeStyle">{{ ndviChange?.trend ?? '-' }}</span>
           </div>
           <div v-if="ndviTrend.length" class="h-[220px]">
             <Line :data="trendChartData" :options="lineOptions" />
@@ -61,7 +61,7 @@
           <div v-if="ndviHistory.length" class="h-[180px]">
             <Line :data="historyChartData" :options="lineOptions" />
           </div>
-          <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No history yet — use Generate Demo Data on the map.</p>
+          <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No history yet. Use Generate Demo Data on the map.</p>
         </section>
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
@@ -89,17 +89,17 @@
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">pH</span>
-            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ soilProperties?.ph_estimate ?? '—' }}</span>
+            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ soilProperties?.ph_estimate ?? '-' }}</span>
             <span class="block text-[11px]" :style="{ color: soilProperties?.ph_status?.color }">{{ soilProperties?.ph_status?.label }}</span>
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Organic carbon</span>
-            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ soilProperties?.organic_carbon ?? '—' }}</span>
+            <span class="block text-[22px] font-bold" style="color:var(--c-text);">{{ soilProperties?.organic_carbon ?? '-' }}</span>
             <span class="block text-[11px]" style="color:var(--c-faint);">g/kg</span>
           </div>
           <div class="rounded-xl border p-4" style="background:var(--c-panel); border-color:var(--c-border);">
             <span class="block text-[10px] uppercase tracking-wider mb-1" style="color:var(--c-muted);">Texture</span>
-            <span class="block text-[16px] font-bold" style="color:var(--c-text);">{{ soilProperties?.texture_class ?? '—' }}</span>
+            <span class="block text-[16px] font-bold" style="color:var(--c-text);">{{ soilProperties?.texture_class ?? '-' }}</span>
             <span class="block text-[11px]" style="color:var(--c-faint);">Clay {{ withUnit(soilProperties?.clay_pct, '%') }} · Sand {{ withUnit(soilProperties?.sand_pct, '%') }}</span>
           </div>
         </section>
@@ -304,7 +304,7 @@ const feature = ref(null)
 const loading = ref(true)
 const loadError = ref('')
 
-const withUnit = (v, unit) => (v == null ? '—' : `${v}${unit}`)
+const withUnit = (v, unit) => (v == null ? '-' : `${v}${unit}`)
 const describe = (err) => (err.isAxiosError ? describeApiError(err) : err.message)
 
 /** Body of a settled request, or `fallback` when it failed or had no data. */
@@ -357,7 +357,7 @@ const vegIndices = [
   { key: 'ndvi', label: 'NDVI', color: 'var(--c-accent)', help: 'Overall vegetation greenness/health' },
   { key: 'savi', label: 'SAVI', color: 'var(--c-yellow)', help: 'Vegetation index adjusted for exposed soil' },
   { key: 'ndwi', label: 'NDWI', color: 'var(--c-blue)', help: 'Canopy water content' },
-  { key: 'lai',  label: 'LAI',  color: 'var(--c-violet)', help: 'Leaf area index — canopy density' },
+  { key: 'lai',  label: 'LAI',  color: 'var(--c-violet)', help: 'Leaf area index: canopy density' },
 ]
 
 const trendChartData = computed(() => ({

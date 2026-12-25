@@ -2,7 +2,7 @@
   <Dialog v-model:visible="visible" header="Map uploaded attributes" :modal="true" :style="{ width: '420px' }">
     <div class="flex flex-col gap-3 pt-2">
       <p class="text-xs text-[var(--c-muted)]">
-        Rename any columns found in the uploaded file before finalizing — leave
+        Rename any columns found in the uploaded file before finalizing. Leave
         unchanged to keep the original name.
       </p>
       <div v-for="(name, i) in attributesFound" :key="name" class="flex items-center gap-2">

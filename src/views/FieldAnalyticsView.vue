@@ -154,7 +154,7 @@
                 </span>
               </div>
               <p class="text-[11px] text-[var(--c-muted)] mt-0.5">{{ a.description || a.title }}</p>
-              <span class="text-[10px] text-[var(--c-faint)]">{{ a.detected_at }}</span>
+              <span class="text-[10px] text-[var(--c-faint)]">{{ savedTime(a.detected_at) }}</span>
             </div>
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No alerts recorded.</p>
@@ -214,6 +214,7 @@ import SavedAdvice from '@/components/SavedAdvice.vue'
 import { fmt, section, table } from '@/utils/analysisExport'
 import { ok, lulcLabel, lulcBreakdownOf } from '@/utils/analytics'
 import { featureLabel } from '@/utils/features'
+import { savedTime } from '@/utils/time'
 import { describeApiError } from '@/utils/apiError'
 import {
   getNdviHistory, getNdvi, addNdviHistory,
@@ -486,11 +487,11 @@ function buildReport() {
       ]),
       section(showLayerAlerts.value ? 'Disaster alerts (whole layer)' : 'Disaster alerts', [], [
         table('Disaster alerts', ['Type', 'Severity', 'Description', 'Detected'],
-            displayedAlerts.value.map(a => [a.disaster_type, a.severity, a.description || a.title, a.detected_at])),
+            displayedAlerts.value.map(a => [a.disaster_type, a.severity, a.description || a.title, savedTime(a.detected_at)])),
       ]),
       section('Recommendations', [], [
         table('Recommendations', ['Priority', 'Generated', 'Recommendation'],
-            recHistory.value.map(r => [r.priority, r.generated_at, r.text])),
+            recHistory.value.map(r => [r.priority, savedTime(r.generated_at), r.text])),
       ]),
       section('Weather history (project location)', [], [
         table('Weather history', ['Month', 'Temperature (°C)', 'Rainfall (mm)'],

@@ -47,6 +47,7 @@
           <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Feature</label>
           <Select v-model="picker.selectedFeature.value" :options="featureOptions"
                   option-label="label" placeholder="Choose a feature…" class="w-56"
+                  filter filter-placeholder="Search features"
                   :disabled="!picker.selectedLayerUuid.value" :loading="picker.loadingFeatures.value" />
         </div>
         <div v-if="picker.selectedFeature.value" class="flex items-end gap-2">
@@ -115,7 +116,7 @@
                  class="flex items-center justify-between text-[12px] border-b border-[var(--c-border)] pb-1.5">
               <span class="text-[var(--c-text)] capitalize">{{ p.crop_type }}</span>
               <span class="text-[var(--c-accent)] font-mono">{{ p.predicted_yield }} {{ p.yield_unit }}</span>
-              <span class="text-[var(--c-faint)]">{{ p.predicted_at?.slice(0, 10) }}</span>
+              <span class="text-[var(--c-faint)]">{{ savedDate(p.predicted_at) }}</span>
             </div>
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No predictions yet.</p>
@@ -150,6 +151,7 @@ import InputText   from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
 import { ok, yieldUnit } from '@/utils/analytics'
+import { savedDate } from '@/utils/time'
 import {
   getYieldModelInfo, trainYieldModel,
   predictYield, recordActualYield, getYieldHistory,

@@ -51,12 +51,20 @@ export function useFeaturePicker() {
         if (!uuid) return
         loadingFeatures.value = true
         try {
-            const res = await getFeatures(uuid, { page_size: 1000 })
-            if (selectedLayerUuid.value === uuid) features.value = res.data?.features || []
+            // Every page, so a search can't miss a feature
+            const all = []
+            let page = 1, hasNext = true
+            while (hasNext && selectedLayerUuid.value === uuid) {
+                const { data } = await getFeatures(uuid, { page, page_size: 1000 })
+                all.push(...(data?.features || []))
+                hasNext = !!data?.pagination?.has_next
+                page += 1
+            }
+            if (selectedLayerUuid.value === uuid) features.value = all
         } catch (err) {
             report('Could not load features')(err)
         } finally {
-            loadingFeatures.value = false
+            if (selectedLayerUuid.value === uuid) loadingFeatures.value = false
         }
     })
 

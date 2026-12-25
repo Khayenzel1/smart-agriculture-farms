@@ -21,11 +21,13 @@
                   option-label="display_name" option-value="uuid" placeholder="Choose a layer…" class="w-56"
                   :disabled="!picker.selectedProjectUuid.value" :loading="picker.loadingLayers.value" />
         </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Feature</label>
-          <Select v-model="picker.selectedFeature.value" :options="featureOptions"
-                  option-label="label" placeholder="Choose a feature…" class="w-56"
-                  :disabled="!picker.selectedLayerUuid.value" :loading="picker.loadingFeatures.value" />
+        <div v-if="picker.selectedFeature.value" class="flex flex-col gap-1.5">
+          <span class="text-[10px] font-semibold tracking-widest uppercase text-[var(--c-faint)]">Feature</span>
+          <div class="flex items-center gap-2 h-[38px]">
+            <span class="text-[14px] font-semibold text-[var(--c-text)]">{{ featureLabel(picker.selectedFeature.value) }}</span>
+            <Button :label="choosingFeature ? 'Close list' : 'Change'" size="small" text
+                    @click="choosingFeature = !choosingFeature" />
+          </div>
         </div>
         <div v-if="picker.selectedFeature.value" class="flex items-end gap-2">
           <Select v-model="demoCropType" :options="cropTypes" class="w-32" size="small" />
@@ -34,6 +36,10 @@
                   @click="handleGenerateDemoData" />
           <ExportAnalysisButton :build-report="buildReport" label="Export" size="small" outlined />
         </div>
+        <FeatureTablePicker v-if="picker.selectedLayerUuid.value && (choosingFeature || !picker.selectedFeature.value)"
+                            :key="picker.selectedLayerUuid.value" class="w-full"
+                            :features="picker.features.value" :selected="picker.selectedFeature.value"
+                            :loading="picker.loadingFeatures.value" @select="chooseFeature" />
       </div>
 
       <!-- No feature selected -->
@@ -41,7 +47,7 @@
         <div class="w-20 h-20 rounded-2xl bg-[var(--c-raised)] border border-[var(--c-border)] flex items-center justify-center mb-4">
           <i class="pi pi-chart-bar text-4xl text-[var(--c-accent)]" />
         </div>
-        <p class="text-[var(--c-muted)] text-sm">Pick a project, layer, and feature above to view its analytics.</p>
+        <p class="text-[var(--c-muted)] text-sm">{{ picker.selectedLayerUuid.value ? 'Click a feature in the table to view its analytics.' : 'Pick a project and layer above, then choose a feature.' }}</p>
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -52,14 +58,17 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-chart-line text-[var(--c-accent)]" /> NDVI history
             </h3>
-            <Button label="Refresh from satellite" size="small" text @click="fetchNdviTrendLive" :loading="ndviTrendLoading" />
+            <div class="flex items-center">
+              <Button label="Get past month" size="small" text @click="fetchNdviMonth" :loading="ndviMonthLoading" />
+              <Button label="Refresh from satellite" size="small" text @click="refreshNdvi" :loading="ndviRefreshing" />
+            </div>
           </div>
           <div v-if="ndviLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="ndviHistory.length" class="h-[180px]">
             <Line :data="ndviChartData" :options="lineChartOptions" />
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">
-            No NDVI history yet. Use Generate Demo Data or wait for real satellite readings.
+            No NDVI history yet. Use Get past month to load the last 30 days.
           </p>
         </section>
 
@@ -69,13 +78,16 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-stop-circle text-[var(--c-info)]" /> Soil history
             </h3>
-            <Button label="Current properties" size="small" text @click="fetchSoilPropertiesLive" :loading="soilPropsLoading" />
+            <div class="flex items-center">
+              <Button label="Get past month" size="small" text @click="fetchSoilMonth" :loading="soilMonthLoading" />
+              <Button label="Refresh from satellite" size="small" text @click="refreshSoil" :loading="soilRefreshing" />
+            </div>
           </div>
           <div v-if="soilLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="soilHistory.length" class="h-[180px]">
             <Line :data="soilChartData" :options="lineChartOptions" />
           </div>
-          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No soil history yet.</p>
+          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No soil history yet. Use Get past month to load the last 30 days of moisture.</p>
 
           <div v-if="soilProperties" class="mt-4 grid grid-cols-2 gap-2 text-[12px]">
             <div class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg p-2.5">
@@ -97,7 +109,7 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-map text-[var(--c-yellow)]" /> Land cover history
             </h3>
-            <Button label="Current breakdown" size="small" text @click="fetchLulcStatsLive" :loading="lulcStatsLoading" />
+            <Button label="Refresh from satellite" size="small" text @click="refreshLulc" :loading="lulcRefreshing" />
           </div>
           <div v-if="lulcLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="lulcHistory.length" class="space-y-1.5 max-h-[180px] overflow-y-auto">
@@ -108,9 +120,9 @@
               <span class="text-[var(--c-accent)] font-mono">{{ r.confidence_pct?.toFixed(0) }}%</span>
             </div>
           </div>
-          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No land cover history yet.</p>
+          <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No land cover history yet. Use Refresh from satellite to record it.</p>
 
-          <div v-if="lulcStats?.breakdown" class="mt-4 h-[140px]">
+          <div v-if="lulcBreakdown.length" class="mt-4 h-[140px]">
             <Bar :data="lulcBarData" :options="barChartOptions" />
           </div>
         </section>
@@ -121,10 +133,13 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-exclamation-triangle text-[var(--c-danger-text)]" /> Disaster alerts
             </h3>
-            <button class="text-[11px] text-[var(--c-faint)] hover:text-[var(--c-text)] underline"
-                    @click="showLayerAlerts = !showLayerAlerts">
-              {{ showLayerAlerts ? 'This feature only' : 'Whole layer' }}
-            </button>
+            <div class="flex items-center gap-2">
+              <button class="text-[11px] text-[var(--c-faint)] hover:text-[var(--c-text)] underline"
+                      @click="showLayerAlerts = !showLayerAlerts">
+                {{ showLayerAlerts ? 'This feature only' : 'Whole layer' }}
+              </button>
+              <Button label="Check now" size="small" text @click="refreshAlerts" :loading="alertsRefreshing" />
+            </div>
           </div>
           <div v-if="alertsLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="displayedAlerts.length" class="space-y-2 max-h-[220px] overflow-y-auto">
@@ -151,8 +166,12 @@
             <h3 class="text-[14px] font-semibold text-[var(--c-text)] flex items-center gap-2">
               <i class="pi pi-lightbulb text-[var(--c-accent)]" /> Recommendations
             </h3>
-            <Button label="Generate for whole layer" size="small" text :loading="generatingBatchRecs"
-                    @click="handleGenerateBatchRecommendations" />
+            <div class="flex items-center">
+              <Button label="Generate for this feature" size="small" text :loading="recsRefreshing"
+                      @click="refreshRecommendations" />
+              <Button label="Generate for whole layer" size="small" text :loading="generatingBatchRecs"
+                      @click="handleGenerateBatchRecommendations" />
+            </div>
           </div>
           <div v-if="recsLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
           <div v-else-if="recHistory.length" class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -203,14 +222,17 @@ import {
 } from 'chart.js'
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
 import ExportAnalysisButton from '@/components/ExportAnalysisButton.vue'
+import FeatureTablePicker from '@/components/FeatureTablePicker.vue'
 import { fmt, section, table } from '@/utils/analysisExport'
-import { ok, lulcLabel } from '@/utils/analytics'
+import { ok, lulcLabel, lulcBreakdownOf } from '@/utils/analytics'
+import { featureLabel } from '@/utils/features'
+import { describeApiError } from '@/utils/apiError'
 import {
-  getNdviHistory, getNdviTrend,
-  getSoilHistory, getSoilProperties,
-  getLulcHistory, getLulcStatistics,
-  getFeatureAlerts, getDisasterAlerts,
-  getRecommendationHistory, generateRecommendations,
+  getNdviHistory, getNdvi, addNdviHistory,
+  getSoilHistory, getSoilProfile, addSoilHistory,
+  getLulcHistory, getLulcClassify,
+  getFeatureAlerts, getDisasterAlerts, getDisasterScan,
+  getRecommendationHistory, getFeatureRecommendation, generateRecommendations,
   getWeatherHistorical,
   generateDemoData,
 } from '@/services/api'
@@ -223,37 +245,44 @@ const cropTypes = ['maize', 'tea', 'beans', 'sugarcane']
 const demoCropType = ref('maize')
 const generatingDemo = ref(false)
 
-const featureOptions = computed(() =>
-    picker.features.value.map(f => ({ ...f, label: f.properties?.farm_name || f.properties?.name || `Feature ${f.id}` }))
-)
+const choosingFeature = ref(false)
+
+function chooseFeature(feature) {
+  picker.selectedFeature.value = feature
+  choosingFeature.value = false
+}
 
 // ── NDVI ──────────────────────────────────────────────────────
 const ndviHistory = ref([])
 const ndviLoading = ref(false)
-const ndviTrendLoading = ref(false)
+const ndviRefreshing = ref(false)
+const ndviMonthLoading = ref(false)
 
 // ── Soil ──────────────────────────────────────────────────────
 const soilHistory = ref([])
 const soilLoading = ref(false)
 const soilProperties = ref(null)
-const soilPropsLoading = ref(false)
+const soilRefreshing = ref(false)
+const soilMonthLoading = ref(false)
 
 // ── LULC ──────────────────────────────────────────────────────
 const lulcHistory = ref([])
 const lulcLoading = ref(false)
-const lulcStats = ref(null)
-const lulcStatsLoading = ref(false)
+const lulcBreakdown = ref([])
+const lulcRefreshing = ref(false)
 
 // ── Disaster alerts ───────────────────────────────────────────
 const featureAlerts = ref([])
 const layerAlerts = ref([])
 const alertsLoading = ref(false)
+const alertsRefreshing = ref(false)
 const showLayerAlerts = ref(false)
 const displayedAlerts = computed(() => showLayerAlerts.value ? layerAlerts.value : featureAlerts.value)
 
 // ── Recommendations ───────────────────────────────────────────
 const recHistory = ref([])
 const recsLoading = ref(false)
+const recsRefreshing = ref(false)
 const generatingBatchRecs = ref(false)
 
 // ── Weather ───────────────────────────────────────────────────
@@ -269,59 +298,74 @@ async function fetchNdviHistory() {
   ndviLoading.value = true
   try {
     ndviHistory.value = (await getNdviHistory(layerUuid(), gid())).data.readings || []
-  } catch { ndviHistory.value = [] }
+  } catch (err) { ndviHistory.value = []; reportError('Could not load NDVI history', err) }
   finally { ndviLoading.value = false }
 }
 
-async function fetchNdviTrendLive() {
-  if (!layerUuid() || gid() == null) return
-  ndviTrendLoading.value = true
+// Runs a satellite check that the backend also saves, then reloads that history.
+// A field changed meanwhile keeps its own data on screen.
+async function refreshFromSatellite(busy, request, reload, done) {
+  const feature = gid()
+  if (!layerUuid() || feature == null) return
+  busy.value = true
   try {
-    ok(await getNdviTrend(layerUuid(), gid(), 90))
-    toast.add({ severity: 'success', summary: 'Fetched latest satellite NDVI', life: 2000 })
-    await fetchNdviHistory()
+    const data = ok(await request(layerUuid(), feature))
+    if (gid() !== feature) return
+    done(data)
+    await reload()
   } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
-  } finally { ndviTrendLoading.value = false }
+    reportError('Satellite check failed', err)
+  } finally { busy.value = false }
 }
+
+const reportError = (summary, err) =>
+    toast.add({ severity: 'error', summary, detail: err.response?.data?.error || (err.response || err.request ? describeApiError(err) : err.message), life: 6000 })
+const saved = (summary) => toast.add({ severity: 'success', summary, life: 3000 })
+
+const refreshNdvi = () => refreshFromSatellite(ndviRefreshing, getNdvi, fetchNdviHistory,
+    () => saved('Latest satellite NDVI recorded'))
 
 async function fetchSoilHistory() {
   if (!layerUuid() || gid() == null) return
   soilLoading.value = true
   try {
     soilHistory.value = (await getSoilHistory(layerUuid(), gid())).data.readings || []
-  } catch { soilHistory.value = [] }
+  } catch (err) { soilHistory.value = []; reportError('Could not load soil history', err) }
   finally { soilLoading.value = false }
 }
 
-async function fetchSoilPropertiesLive() {
-  if (!layerUuid() || gid() == null) return
-  soilPropsLoading.value = true
-  try {
-    soilProperties.value = ok(await getSoilProperties(layerUuid(), gid()))
-  } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
-  } finally { soilPropsLoading.value = false }
+function reportMonth({ found, added }, what, none) {
+  if (!found) throw new Error(none)
+  saved(added ? `${added} ${what} added from the past month` : 'The past month is already up to date')
 }
+
+const fetchNdviMonth = () => refreshFromSatellite(ndviMonthLoading, addNdviHistory, fetchNdviHistory,
+    (data) => reportMonth(data, 'NDVI reading(s)', 'No cloud-free satellite pass over this feature in the past month'))
+const fetchSoilMonth = () => refreshFromSatellite(soilMonthLoading, addSoilHistory, fetchSoilHistory,
+    (data) => reportMonth(data, 'day(s) of soil moisture', 'No soil moisture data for this place in the past month'))
+
+const refreshSoil = () => refreshFromSatellite(soilRefreshing, getSoilProfile, fetchSoilHistory, (data) => {
+  const { properties, moisture } = data
+  if (!properties?.success && !moisture?.success) {
+    throw new Error(properties?.error || moisture?.error || 'No soil data available for this place')
+  }
+  soilProperties.value = properties?.success ? properties : null
+  saved('Soil reading recorded')
+})
 
 async function fetchLulcHistory() {
   if (!layerUuid() || gid() == null) return
   lulcLoading.value = true
   try {
     lulcHistory.value = (await getLulcHistory(layerUuid(), gid())).data.records || []
-  } catch { lulcHistory.value = [] }
+  } catch (err) { lulcHistory.value = []; reportError('Could not load land cover history', err) }
   finally { lulcLoading.value = false }
 }
 
-async function fetchLulcStatsLive() {
-  if (!layerUuid() || gid() == null) return
-  lulcStatsLoading.value = true
-  try {
-    lulcStats.value = ok(await getLulcStatistics(layerUuid(), gid(), 90))
-  } catch (err) {
-    toast.add({ severity: 'error', summary: err.response?.data?.error || err.message, life: 3000 })
-  } finally { lulcStatsLoading.value = false }
-}
+const refreshLulc = () => refreshFromSatellite(lulcRefreshing, getLulcClassify, fetchLulcHistory, (data) => {
+  lulcBreakdown.value = lulcBreakdownOf(data.statistics)
+  saved('Land cover recorded')
+})
 
 async function fetchAlerts() {
   if (!layerUuid() || gid() == null) return
@@ -333,7 +377,7 @@ async function fetchAlerts() {
     ])
     featureAlerts.value = featRes.data.alerts || []
     layerAlerts.value   = layerRes.data.alerts || []
-  } catch { featureAlerts.value = []; layerAlerts.value = [] }
+  } catch (err) { featureAlerts.value = []; layerAlerts.value = []; reportError('Could not load alerts', err) }
   finally { alertsLoading.value = false }
 }
 
@@ -342,9 +386,20 @@ async function fetchRecHistory() {
   recsLoading.value = true
   try {
     recHistory.value = (await getRecommendationHistory(layerUuid(), gid())).data || []
-  } catch { recHistory.value = [] }
+  } catch (err) { recHistory.value = []; reportError('Could not load recommendations', err) }
   finally { recsLoading.value = false }
 }
+
+const refreshAlerts = () => refreshFromSatellite(alertsRefreshing, getDisasterScan, fetchAlerts, (data) => {
+  const failed = ['flood', 'drought', 'fire'].filter(type => !data[type] || data[type].success === false)
+  if (failed.length === 3) throw new Error(data.flood?.error || 'No data available to check for hazards')
+  const result = data.alerts_saved ? `${data.alerts_saved} alert(s) recorded` : 'Checked: no alerts for this feature'
+  saved(failed.length ? `${result} (could not check ${failed.join(' and ')})` : result)
+})
+
+const refreshRecommendations = () => refreshFromSatellite(recsRefreshing,
+    (layer, feature) => getFeatureRecommendation(layer, feature, { crop_type: demoCropType.value }), fetchRecHistory,
+    (data) => saved(`${data.recommendations?.length || 0} recommendation(s) recorded`))
 
 async function handleGenerateBatchRecommendations() {
   if (!layerUuid()) return
@@ -396,7 +451,7 @@ async function refreshAll() {
 
 watch(() => picker.selectedFeature.value, (f) => {
   soilProperties.value = null
-  lulcStats.value = null
+  lulcBreakdown.value = []
   if (f) refreshAll()
 })
 
@@ -415,7 +470,7 @@ function buildReport() {
 
   return {
     title: 'Field analytics',
-    subtitle: p.farm_name || p.name || `Feature ${feature?.id ?? ''}`.trim(),
+    subtitle: featureLabel(feature),
     meta: [
       ['Project', project?.name],
       ['Layer', picker.selectedLayer.value?.display_name],
@@ -439,7 +494,7 @@ function buildReport() {
             lulcHistory.value.map(r => [lulcLabel(r.dominant_class), r.date_start, r.date_end,
               r.confidence_pct != null ? `${r.confidence_pct.toFixed(0)}%` : null])),
         table('Current breakdown', ['Class', 'Share'],
-            (lulcStats.value?.breakdown || []).map(b => [b.label, `${fmt(b.percentage)}%`])),
+            lulcBreakdown.value.map(b => [b.label, `${fmt(b.percentage)}%`])),
       ]),
       section(showLayerAlerts.value ? 'Disaster alerts (whole layer)' : 'Disaster alerts', [], [
         table('Disaster alerts', ['Type', 'Severity', 'Description', 'Detected'],
@@ -493,13 +548,13 @@ const soilChartData = computed(() => {
     labels: sorted.map(r => r.date?.slice(5)),
     datasets: [
       { label: 'Moisture %', data: sorted.map(r => r.moisture_pct), borderColor: cssVar('--c-blue'), tension: 0.4, pointRadius: 2 },
-      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2 },
+      { label: 'pH', data: sorted.map(r => r.ph_estimate), borderColor: cssVar('--c-yellow'), tension: 0.4, pointRadius: 2, spanGaps: true },
     ],
   }
 })
 
 const lulcBarData = computed(() => {
-  const breakdown = lulcStats.value?.breakdown || []
+  const breakdown = lulcBreakdown.value
   return {
     labels: breakdown.map(b => b.label),
     datasets: [{ label: '%', data: breakdown.map(b => b.percentage), backgroundColor: breakdown.map(b => b.color) }],

@@ -171,6 +171,7 @@ export const getNdviTrend    = (layerUuid, gid, days = 90)               => api.
 export const getNdviChange   = (layerUuid, gid, days = 30)               => api.get(`/ndvi/${layerUuid}/${gid}/change`, { params: { days } })
 export const getNdviHotspots = (layerUuid, gid, days = 30, gridSize = 3) => api.get(`/ndvi/${layerUuid}/${gid}/hotspots`, { params: { days, grid_size: gridSize } })
 export const getNdviHistory  = (layerUuid, gid)                          => api.get(`/ndvi/${layerUuid}/${gid}/history`)
+export const addNdviHistory  = (layerUuid, gid, days = 30)               => api.post(`/ndvi/${layerUuid}/${gid}/history`, null, { params: { days } })
 
 // ─── LULC ──────────────────────────────────────────────────────────────────
 export const getLulcClassify  = (layerUuid, gid, days = 90) => api.get(`/lulc/${layerUuid}/${gid}/classify`, { params: { days } })
@@ -190,6 +191,7 @@ export const getDisasterScan   = (layerUuid, gid, days = 30)  => api.get(`/disas
 // ─── SOIL ──────────────────────────────────────────────────────────────────
 export const getSoilProfile    = (layerUuid, gid, days = 7) => api.get(`/soil/${layerUuid}/${gid}`, { params: { days } })
 export const getSoilHistory    = (layerUuid, gid)           => api.get(`/soil/${layerUuid}/${gid}/history`)
+export const addSoilHistory    = (layerUuid, gid, days = 30) => api.post(`/soil/${layerUuid}/${gid}/history`, null, { params: { days } })
 export const getSoilMoisture   = (layerUuid, gid, days = 7) => api.get(`/soil/${layerUuid}/${gid}/moisture`, { params: { days } })
 export const getSoilProperties = (layerUuid, gid)           => api.get(`/soil/${layerUuid}/${gid}/properties`)
 

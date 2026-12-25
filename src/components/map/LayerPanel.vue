@@ -50,10 +50,7 @@
                    @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                    class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer shrink-0" />
 
-            <!-- Geom icon + name (click to select, e.g. before drawing) -->
-            <i class="pi text-[10px] shrink-0"
-               :class="getGeomIcon(layer.geometry_type)"
-               :style="{ color: getLayerColor(layer.uuid) }" />
+            <!-- Name (click to select, e.g. before drawing) -->
             <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none cursor-pointer hover:text-[var(--c-text)]"
                   title="Select this layer" @click="$emit('layer-selected', layer)">
               {{ layer.display_name || layer.name }}
@@ -102,9 +99,6 @@
         <input type="checkbox" :checked="visibleLayers[layer.uuid] !== false"
                @change="toggleLayerVisibility(layer.uuid, $event.target.checked)"
                class="w-3.5 h-3.5 accent-emerald-500 shrink-0" />
-        <i class="pi text-[10px] shrink-0"
-           :class="getGeomIcon(layer.geometry_type)"
-           :style="{ color: getLayerColor(layer.uuid) }" />
         <span class="flex-1 text-[12px] text-[var(--c-muted)] truncate select-none cursor-pointer hover:text-[var(--c-text)]"
                   title="Select this layer" @click="$emit('layer-selected', layer)">
           {{ layer.display_name || layer.name }}
@@ -240,7 +234,6 @@ import {
   getLayers, createLayer, updateLayer, deleteLayer,
   uploadFile as uploadLayerFile,
 } from '@/services/api'
-import { getLayerColor } from '@/utils/layerColors'
 import { loadLayerVisibility, saveLayerVisibility } from '@/utils/layerVisibility'
 import { describeApiError } from '@/utils/apiError'
 
@@ -320,13 +313,6 @@ function openMenu(event, layer) {
 }
 
 // ── Data ───────────────────────────────────────────────────────
-const geomIcons = {
-  POINT: 'pi-map-marker', MULTIPOINT: 'pi-map-marker',
-  LINESTRING: 'pi-minus', MULTILINESTRING: 'pi-minus',
-  POLYGON: 'pi-stop',   MULTIPOLYGON: 'pi-stop',
-}
-const getGeomIcon = (type) => geomIcons[type?.toUpperCase()] || 'pi-map'
-
 const groupOptions = computed(() => groups.value.map(g => ({ name: g.name, uuid: g.uuid })))
 
 onMounted(fetchAll)

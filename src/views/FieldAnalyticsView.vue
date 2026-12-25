@@ -174,20 +174,7 @@
             </div>
           </div>
           <div v-if="recsLoading" class="py-8 text-center text-[var(--c-faint)] text-sm">Loading…</div>
-          <div v-else-if="recHistory.length" class="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <div v-for="r in recHistory" :key="r.id"
-                 class="rounded-lg p-2.5 border-l-[3px]" style="background:rgba(0,0,0,0.15);"
-                 :style="{ borderColor: priorityColor(r.priority) }">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-[9px] px-1.5 py-0.5 rounded-full uppercase font-bold"
-                      :style="{ background: tint(priorityColor(r.priority)), color: priorityColor(r.priority) }">
-                  {{ r.priority }}
-                </span>
-                <span class="text-[10px] text-[var(--c-faint)]">{{ r.generated_at }}</span>
-              </div>
-              <p class="text-[12px] text-[var(--c-muted)]">{{ r.text }}</p>
-            </div>
-          </div>
+          <SavedAdvice v-else-if="recHistory.length" :history="recHistory" />
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">No recommendations recorded yet.</p>
         </section>
 
@@ -223,6 +210,7 @@ import {
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
 import ExportAnalysisButton from '@/components/ExportAnalysisButton.vue'
 import FeatureTablePicker from '@/components/FeatureTablePicker.vue'
+import SavedAdvice from '@/components/SavedAdvice.vue'
 import { fmt, section, table } from '@/utils/analysisExport'
 import { ok, lulcLabel, lulcBreakdownOf } from '@/utils/analytics'
 import { featureLabel } from '@/utils/features'
@@ -574,8 +562,5 @@ const weatherChartData = computed(() => {
 
 function severityColor(s) {
   return { critical: 'var(--c-danger-text)', high: 'var(--c-orange)', medium: 'var(--c-warn)', low: 'var(--c-accent)' }[s] || 'var(--c-muted)'
-}
-function priorityColor(p) {
-  return { critical: 'var(--c-danger-text)', high: 'var(--c-orange)', medium: 'var(--c-warn)', low: 'var(--c-accent)' }[p] || 'var(--c-accent)'
 }
 </script>

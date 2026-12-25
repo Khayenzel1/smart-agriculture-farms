@@ -201,17 +201,7 @@
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
           <h3 class="text-[14px] font-semibold mb-3">Recommendation history</h3>
-          <div v-if="recHistory.length" class="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <div v-for="r in recHistory" :key="r.id" class="rounded-lg p-2.5 border-l-[3px]"
-                 style="background:rgba(0,0,0,0.15);" :style="{ borderColor: priorityColor(r.priority) }">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-[9px] px-1.5 py-0.5 rounded-full uppercase font-bold"
-                      :style="{ background: tint(priorityColor(r.priority)), color: priorityColor(r.priority) }">{{ r.priority }}</span>
-                <span class="text-[10px]" style="color:var(--c-faint);">{{ r.generated_at }}</span>
-              </div>
-              <p class="text-[12px]" style="color:var(--c-muted);">{{ r.text }}</p>
-            </div>
-          </div>
+          <SavedAdvice v-if="recHistory.length" :history="recHistory" />
           <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No recommendations recorded yet.</p>
         </section>
       </template>
@@ -279,6 +269,7 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler
 } from 'chart.js'
 import Select from 'primevue/select'
+import SavedAdvice from '@/components/SavedAdvice.vue'
 import {
   getFeature,
   getNdvi, getNdviTrend, getNdviChange, getNdviHotspots, getNdviHistory,
@@ -512,7 +503,6 @@ async function loadYield() {
   ])
 }
 
-function priorityColor(p) { return { critical: 'var(--c-danger-text)', high: 'var(--c-orange)', medium: 'var(--c-warn)', low: 'var(--c-accent)' }[p] || 'var(--c-accent)' }
 
 // ── Weather state ──────────────────────────────────────────────
 const weatherCurrent  = ref(null)

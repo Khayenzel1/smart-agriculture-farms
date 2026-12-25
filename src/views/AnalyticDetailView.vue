@@ -196,7 +196,7 @@
           <div v-if="yieldChartData.labels.length" class="h-[200px]">
             <Line :data="yieldChartData" :options="lineOptions" />
           </div>
-          <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No yield history yet.</p>
+          <p v-else class="text-[13px] text-center py-8" style="color:var(--c-faint);">No {{ cropType }} yield history yet.</p>
         </section>
 
         <section class="rounded-xl border p-5" style="background:var(--c-panel); border-color:var(--c-border);">
@@ -287,7 +287,7 @@ import {
   predictYield, getYieldHistory, getFeatureRecommendation, getRecommendationHistory,
   getWeatherSummary, getWeatherHistorical,
 } from '@/services/api'
-import { ok, lulcClasses as readLulc, hotspotCells, forecastDays, hazardRisk } from '@/utils/analytics'
+import { ok, lulcClasses as readLulc, hotspotCells, forecastDays, hazardRisk, yieldUnit } from '@/utils/analytics'
 import { describeApiError } from '@/utils/apiError'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler)
@@ -463,9 +463,12 @@ const yieldHistory = ref({ predictions: [], actuals: [] })
 const recHistory  = ref([])
 
 const yieldChartData = computed(() => {
+  // One crop at a time: crops are measured in different units
+  const unit = yieldUnit(cropType.value)
+  const comparable = r => r.crop_type?.toLowerCase() === cropType.value && r.yield_unit === unit
   const points = [
-    ...yieldHistory.value.predictions.map(p => ({ at: p.predicted_at, predicted: p.predicted_yield })),
-    ...yieldHistory.value.actuals.map(a => ({ at: a.created_at, actual: a.actual_yield })),
+    ...yieldHistory.value.predictions.filter(comparable).map(p => ({ at: p.predicted_at, predicted: p.predicted_yield })),
+    ...yieldHistory.value.actuals.filter(comparable).map(a => ({ at: a.created_at, actual: a.actual_yield })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   const series = (label, key, color) => ({
     label, data: points.map(p => p[key] ?? null), borderColor: cssVar(color), spanGaps: true, tension: 0.4, pointRadius: 3,
@@ -473,8 +476,8 @@ const yieldChartData = computed(() => {
   return {
     labels: points.map(p => p.at.slice(0, 10)),
     datasets: [
-      series('Predicted (bags/acre)', 'predicted', '--c-accent'),
-      series('Recorded (bags/acre)', 'actual', '--c-info'),
+      series(`Predicted (${unit})`, 'predicted', '--c-accent'),
+      series(`Recorded (${unit})`, 'actual', '--c-info'),
     ],
   }
 })

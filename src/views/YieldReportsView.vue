@@ -79,7 +79,7 @@
           </div>
           <div v-if="prediction" class="bg-[var(--c-inset)] border border-[var(--c-border)] rounded-lg p-4 text-center">
             <span class="block text-[28px] font-bold text-[var(--c-text)]">{{ prediction.predicted_yield }}</span>
-            <span class="text-[11px] text-[var(--c-faint)]">{{ prediction.yield_unit || 'bags/acre' }}</span>
+            <span class="text-[11px] text-[var(--c-faint)]">{{ prediction.yield_unit }}</span>
             <span class="block mt-1 text-[10px] px-2 py-0.5 rounded-full inline-block"
                   :style="prediction.ground_truth_validated === false
                     ? 'background:color-mix(in srgb, var(--c-yellow) 15%, transparent); color:var(--c-yellow);'
@@ -97,7 +97,7 @@
             <i class="pi pi-pencil text-[var(--c-info)]" /> Record actual yield
           </h3>
           <div class="grid grid-cols-2 gap-3">
-            <InputNumber fluid v-model="actualForm.actual_yield" placeholder="Bags / acre" class="w-full" size="small" />
+            <InputNumber fluid v-model="actualForm.actual_yield" :placeholder="yieldUnit(actualForm.crop_type) === 'tonnes/farm' ? 'Tonnes (whole farm)' : 'Bags / acre'" class="w-full" size="small" />
             <Select v-model="actualForm.crop_type" :options="cropTypes" class="w-full" size="small" />
             <InputText fluid v-model="actualForm.season" placeholder="Season (e.g. Long Rains)" class="w-full" size="small" />
             <InputNumber fluid v-model="actualForm.year" placeholder="Year" :use-grouping="false" class="w-full" size="small" />
@@ -149,7 +149,7 @@ import Button      from 'primevue/button'
 import InputText   from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import { useFeaturePicker } from '@/composables/useFeaturePicker'
-import { ok } from '@/utils/analytics'
+import { ok, yieldUnit } from '@/utils/analytics'
 import {
   getYieldModelInfo, trainYieldModel,
   predictYield, recordActualYield, getYieldHistory,

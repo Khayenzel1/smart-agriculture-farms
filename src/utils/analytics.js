@@ -29,6 +29,20 @@ export function lulcClasses(lulc, limit = 6) {
         .slice(0, limit)
 }
 
+const LULC_SHARES = {
+    crop_pct: 'crops', tree_pct: 'trees', grass_pct: 'grass', shrub_pct: 'shrub_and_scrub',
+    flooded_veg_pct: 'flooded_vegetation', built_pct: 'built', bare_pct: 'bare',
+    snow_pct: 'snow_and_ice', water_pct: 'water',
+}
+
+/** How much of the area each class covers, largest first, leaving out absent ones. */
+export function lulcBreakdownOf(statistics) {
+    return Object.entries(LULC_SHARES)
+        .map(([key, name]) => ({ label: lulcLabel(name), percentage: statistics?.[key] || 0, color: LULC_COLORS[name] }))
+        .filter(c => c.percentage > 0)
+        .sort((a, b) => b.percentage - a.percentage)
+}
+
 /** The measured stress grid as coloured cells; empty when there is none. */
 export function hotspotCells(hotspot) {
     return (hotspot?.hotspots || []).map(({ ndvi }) => {
@@ -39,6 +53,11 @@ export function hotspotCells(hotspot) {
             opacity: 0.9,
         }
     })
+}
+
+/** Unit a crop's yield is given in; matches the API. Cane is weighed per farm. */
+export function yieldUnit(crop) {
+    return (crop || '').toLowerCase() === 'sugarcane' ? 'tonnes/farm' : 'bags/acre'
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

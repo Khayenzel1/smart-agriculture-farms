@@ -42,8 +42,7 @@ involved part of the app.** It composes three composables under `src/composables
   source + style layer(s) per project layer, keyed by layer UUID, with pagination
   handled internally (loops `GET /layers/:uuid/features` until `has_next` is false,
   capped at 5000 features/layer). Layer color is deterministic — hashed from the
-  layer UUID via `src/utils/layerColors.js`, shared with `LayerPanel.vue`'s sidebar
-  icons so the two always agree.
+  layer UUID via `src/utils/layerColors.js`.
 - `useMapTools.js` wraps Terra Draw for drawing new features and editing existing
   ones. A subtlety worth knowing before touching this file: Terra Draw rejects
   coordinates with more than 9 decimal places ("excessive precision"), which

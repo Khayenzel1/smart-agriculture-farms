@@ -40,7 +40,7 @@
           </div>
           <div>
             <div class="text-[24px] font-bold text-[var(--c-text)] leading-tight">
-              <span v-if="projectsStore.loading">—</span>
+              <span v-if="projectsStore.loading">-</span>
               <span v-else>{{ stat.value }}</span>
             </div>
             <div class="text-[11px] text-[var(--c-muted)] uppercase tracking-[0.05em] mt-0.5">
@@ -189,7 +189,7 @@
             <div class="flex items-center gap-4 text-[var(--c-faint)] mb-5">
               <div class="flex items-center gap-1.5">
                 <i class="pi pi-th-large text-xs" />
-                <span class="text-[12px]">{{ project.layer_count ?? '—' }} Layers</span>
+                <span class="text-[12px]">{{ project.layer_count ?? '-' }} Layers</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <i class="pi pi-calendar text-xs" />
@@ -282,7 +282,7 @@
     <Dialog
         v-model:visible="showMembersDialog"
         modal
-        :header="`Access — ${membersProject?.name ?? ''}`"
+        :header="`Access: ${membersProject?.name ?? ''}`"
         :style="{ width: '34rem' }"
     >
       <p class="text-[12px] text-[var(--c-muted)] mb-4 leading-relaxed">
@@ -491,7 +491,7 @@ function getProjectColor(uuid) {
 }
 
 function formatDate(dateStr) {
-  if (!dateStr) return '—'
+  if (!dateStr) return '-'
   return new Date(dateStr).toLocaleDateString('en-KE', {
     day: 'numeric', month: 'short', year: 'numeric',
   })

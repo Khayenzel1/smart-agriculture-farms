@@ -17,7 +17,7 @@
       </div>
 
       <p v-if="!attributes.length" class="text-xs text-[var(--c-faint)] italic">
-        This layer has no attributes defined yet{{ isEditing ? '.' : ' — the feature will be saved with geometry only.' }}
+        This layer has no attributes defined yet{{ isEditing ? '.' : '. The feature will be saved with geometry only.' }}
       </p>
     </div>
 

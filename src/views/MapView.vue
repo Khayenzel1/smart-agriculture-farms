@@ -46,7 +46,7 @@
         <div v-if="isEditing"
              class="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2
                     bg-[var(--c-raised)] border border-[var(--c-border)] rounded-lg px-3 py-2 shadow-lg">
-          <span class="text-xs text-[var(--c-muted)]">Editing geometry — drag vertices to reshape</span>
+          <span class="text-xs text-[var(--c-muted)]">Editing geometry: drag vertices to reshape</span>
           <Button label="Save" size="small" :loading="savingEdit" @click="handleSaveEdit"
                   class="bg-emerald-600 border-emerald-600" />
           <Button label="Cancel" size="small" text severity="secondary" @click="cancelEdit" />

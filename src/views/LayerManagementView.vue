@@ -103,7 +103,7 @@
           <div v-else class="flex flex-col items-center justify-center py-16 gap-2 text-[var(--c-faint)] text-center px-8">
             <i class="pi pi-map text-2xl" />
             <p class="text-[13px]">
-              No custom basemaps yet — the default OpenStreetMap layer is always available on the map.
+              No custom basemaps yet. The default OpenStreetMap layer is always available on the map.
             </p>
             <button class="text-[var(--c-accent-solid)] hover:underline text-[12px]" @click="openCreateBasemap">
               + Add basemap
@@ -597,12 +597,12 @@ const groupOptions = computed(() =>
 )
 
 const currentProjectName = computed(() =>
-    projectsStore.projects.find(p => p.uuid === selectedProjectUuid.value)?.name ?? '—'
+    projectsStore.projects.find(p => p.uuid === selectedProjectUuid.value)?.name ?? '-'
 )
 
 const overviewStats = computed(() => [
   { label: 'Features',   value: selectedLayer.value?.feature_count ?? 0, sub: 'total features' },
-  { label: 'Geometry',   value: selectedLayer.value?.geometry_type ?? '—', sub: 'geometry type' },
+  { label: 'Geometry',   value: selectedLayer.value?.geometry_type ?? '-', sub: 'geometry type' },
   { label: 'Attributes', value: attributes.value.length, sub: 'defined fields' },
 ])
 

@@ -59,7 +59,7 @@
             <Line :data="ndviChartData" :options="lineChartOptions" />
           </div>
           <p v-else class="text-[var(--c-faint)] text-sm py-6 text-center">
-            No NDVI history yet — use Generate Demo Data or wait for real satellite readings.
+            No NDVI history yet. Use Generate Demo Data or wait for real satellite readings.
           </p>
         </section>
 
